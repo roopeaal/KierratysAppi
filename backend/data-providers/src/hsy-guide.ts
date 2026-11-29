@@ -37,10 +37,11 @@ export function hsyPlainText(value: string | null | undefined): string {
     )
     .replace(/&#(x[\da-f]+|\d+);/gi, (_all, n: string) => {
       const point = n[0]?.toLowerCase() === "x" ? parseInt(n.slice(1), 16) : Number(n);
-      return Number.isSafeInteger(point) && point >= 32 && point <= 0x10ffff
-        ? String.fromCodePoint(point)
-        : " ";
-    });
+      const validScalar = Number.isSafeInteger(point) && (
+        (point >= 32 && point <= 0xd7ff) ||
+        (point >= 0xe000 && point <= 0x10ffff)
+        );
+      return validScalar ? String.fromCodePoint(point) : " ";
   let plainText = "";
   let hiddenElement: "script" | "style" | null = null;
   for (let index = 0; index < out.length; ) {
