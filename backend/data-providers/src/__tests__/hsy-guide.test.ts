@@ -6,6 +6,9 @@ describe("HSY untrusted content boundary", () => {
       hsyPlainText("<p>Hello&nbsp;&amp; safe</p><script>bad()</script><p>Line&#32;two\u202e</p>"),
     ).toBe("Hello & safe\nLine two");
   });
+  it("replaces invalid numeric HTML scalar values safely", () => {
+  expect(hsyPlainText("A&#55296;B&#1114112;C")).toBe("AB C");
+  });
   it("rejects oversized/schema-invalid content", () => {
     expect(() => normalizeHsyPage({ hits: [{ id: "x" }], totalCount: 1 })).toThrow();
     expect(() => normalizeHsyPage({ hits: [], totalCount: 2001 })).toThrow();
