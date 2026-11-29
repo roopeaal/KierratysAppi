@@ -24,6 +24,8 @@
     "dev:web": "pnpm --filter @kierratysappi/mobile exec expo start --web --localhost --port 8097",
     "dev:web:recognition": "node scripts/start-browser-recognition.mjs",
     "test:web:recognition": "node scripts/start-browser-recognition.mjs --test",
+    "test:web:assessment": "node scripts/qa/assessment-browser.mjs",
+    "test:store": "node scripts/qa/check-expo-release-config.mjs && node --test scripts/__tests__/store-handoff.test.mjs scripts/__tests__/android-release-manifest.test.mjs scripts/__tests__/ios-release-app.test.mjs",
     "serve:web:secure": "node scripts/serve-web-secure.mjs",
     "dev:siglip": "pnpm --filter @kierratysappi/api dev:siglip",
     "vision:prepare": "node scripts/prepare-network-model.mjs",

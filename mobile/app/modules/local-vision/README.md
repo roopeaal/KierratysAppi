@@ -9,7 +9,7 @@ invented on Android. The shared adapter validates Android-specific evidence and
 the paired Android model/preprocessing identities; material and sorting remain
 explicit user choices using source-backed rules.
 
-The checked-in95.7MB weight-only INT8 ONNX model and15text prototypes are pinned
+The checked-in 95.7 MB weight-only INT8 ONNX model and 24 text prototypes are pinned
 by SHA256 and Apache2 notices. It is Google's pretrained model, not an own-trained
 universal recognizer. Four development JPEGs pass native Android parity and
 bundled OCR/barcode passes airplane-mode tests; full-app smoke is recorded
@@ -68,8 +68,9 @@ are recorded in `https://github.com/roopeaal/KeepItGreen/tree/21e27aa124c07b4f37
 `cancelObjectCandidates(requestID)` add an optional iOS18+ path. The camera
 coordinator first preserves existing barcode/catalogue/text-confirmation evidence;
 only unknown/unavailable catalogue results receive object-form suggestions.
-These are up to three **unverified, uncalibrated** labels from fifteen fixed text
-prototypes, not a product database, verified material or automatic sorting answer.
+The shared presentation shows **unverified, uncalibrated** labels from 21 object
+forms (plus three multiple/unknown control prototypes), not a product database,
+verified material or automatic sorting answer.
 The guide/material confirmation remains separate. No cloud fallback or service key.
 
 The pinned image-only block32 CoreML resources are in a separate optional

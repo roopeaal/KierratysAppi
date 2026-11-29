@@ -28,7 +28,7 @@ export function ExpoGoRecognition({ networkSetup = false }: { networkSetup?: boo
           testID="expo-go-manual-action"
         />
         <Button
-          label={t("expoGoManualTitle")}
+          label={t("bundledProductSearchAction")}
           variant="secondary"
           onPress={() => router.push("/guide")}
           testID="expo-go-guide-action"

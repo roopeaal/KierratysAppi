@@ -5,8 +5,24 @@ import { MATERIAL_RULES } from "./rules";
 import type { SortingRuleReference } from "./types";
 import { sortingRegionNames, type SortingRegionId } from "./sorting-region";
 
+const electricalObjects = [
+  "phone",
+  "remote",
+  "electronics",
+  "mouse",
+  "keyboard",
+  "laptop",
+  "toaster",
+  "hairdryer",
+  "television",
+  "headphones",
+] as const;
+const isElectricalObject = (kind: SortableObjectKind) =>
+  electricalObjects.some((electrical) => electrical === kind);
+
 export const sortableObjectKinds = [
   "cup",
+  "plate",
   "spoon",
   "fork",
   "knife",
@@ -16,10 +32,8 @@ export const sortableObjectKinds = [
   "carton",
   "bag",
   "battery",
-  "phone",
   "textile",
-  "remote",
-  "electronics",
+  ...electricalObjects,
 ] as const;
 export type SortableObjectKind = (typeof sortableObjectKinds)[number];
 const inputSchema = z
@@ -68,14 +82,15 @@ const source = (
   name: string,
   url: string,
   jurisdiction: Reference["jurisdiction"] = "FI",
+  checkedOn = "2026-11-16",
 ): Reference => ({
   id,
-  version: `${id}-2026-11-16.1`,
+  version: `${id}-${checkedOn}.1`,
   jurisdiction,
   sourceName: name,
   sourceUrl: url,
-  checkedAt: "2026-11-16",
-  effectiveFrom: "2026-11-16",
+  checkedAt: checkedOn,
+  effectiveFrom: checkedOn,
   verificationStatus: "verified",
 });
 const metalSource = source(
@@ -116,6 +131,13 @@ const textileSource = source(
   "HSY",
   "https://www.hsy.fi/tekstiili/",
   "FI-HSY",
+);
+const electricalSource = source(
+  "fi.object.electrical-equipment",
+  "SER-kierrätys",
+  "https://serkierratys.fi/ser-kierratys/ohjeita-sahkolaitteiden-palauttajalle/",
+  "FI",
+  "2026-11-21",
 );
 const unknown = (
   explanation = text(
@@ -434,19 +456,27 @@ function packagingUse(
   );
 }
 function tree(kind: SortableObjectKind, now: string, region?: SortingRegionId): Node {
-  if (kind === "phone" || kind === "remote" || kind === "electronics")
+  if (isElectricalObject(kind)) {
+    const original = kind === "phone" || kind === "remote" || kind === "electronics";
+    if (!original && now.slice(0, 10) < electricalSource.effectiveFrom) return unknown();
     return guidance(
       text("Sähkölaitteiden keräys (SER)", "Electrical and electronic equipment collection (WEEE)"),
       text(
         "Vie käytöstä poistettu sähkölaite sähkölaitteiden keräykseen. Irrota helposti irtoavat paristot erikseen paristokeräykseen. Älä irrota sisäänrakennettua akkua väkisin. Poista mahdolliset omat tiedot valmistajan ohjeella.",
         "Return the discarded electrical device to WEEE collection. Remove easily detachable batteries for separate battery collection. Do not force out an embedded battery. Remove any personal data using the manufacturer's instructions.",
       ),
-      text(
-        "Kaukosäädin ja muut sähkölaitteet kuuluvat sähkölaitekeräykseen, eivät muovi- tai metallipakkausten keräykseen.",
-        "Remote controls and other electrical devices belong in WEEE collection, not plastic or metal packaging collection.",
-      ),
-      phoneSource,
+      original
+        ? text(
+            "Kaukosäädin ja muut sähkölaitteet kuuluvat sähkölaitekeräykseen, eivät muovi- tai metallipakkausten keräykseen.",
+            "Remote controls and other electrical devices belong in WEEE collection, not plastic or metal packaging collection.",
+          )
+        : text(
+            "Valitsit sähkölaitteen. Se kerätään laitteena, vaikka sen kuoressa olisi muovia tai metallia.",
+            "You selected an electrical device. It is collected as a device, even if its casing is plastic or metal.",
+          ),
+      original ? phoneSource : electricalSource,
     );
+  }
   if (kind === "battery")
     return question(
       "battery-type",
@@ -489,6 +519,37 @@ function tree(kind: SortableObjectKind, now: string, region?: SortingRegionId): 
         "An ordinary portable battery does not include an e-bike or other mobility battery. Choose the second option for those.",
       ),
     );
+  if (kind === "plate") {
+    if (now.slice(0, 10) < "2026-11-21") return unknown();
+    return question(
+      "material",
+      text("Millainen lautanen on kyseessä?", "What kind of plate is it?"),
+      [
+        choice("ceramic", "Keramiikkaa tai posliinia", "Ceramic or porcelain", () =>
+          ordinaryObject("ceramic", kind, region),
+        ),
+        choice("glass", "Lasinen ruokalautanen", "Glass dinner plate", () =>
+          ordinaryObject("glass", kind, region),
+        ),
+        choice("metal", "Metallinen kestolautanen", "Reusable metal plate", () =>
+          ordinaryObject("metal", kind, region),
+        ),
+        choice("plastic", "Kovamuovinen kestolautanen", "Reusable rigid-plastic plate", () =>
+          ordinaryObject("plastic", kind, region),
+        ),
+        choice(
+          "other",
+          "Kertakäyttöinen, pakkaus tai en tiedä",
+          "Disposable, packaging or not sure",
+          () => unknown(),
+        ),
+      ],
+      text(
+        "Kuva ei kerro materiaalia. Tämä ohje koskee käytöstä poistettua ruokalautasta.",
+        "The photo does not establish the material. This guidance is for a discarded dinner plate.",
+      ),
+    );
+  }
   if (kind === "textile")
     return regional(
       (selected) =>

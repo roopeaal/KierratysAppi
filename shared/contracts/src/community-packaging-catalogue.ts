@@ -32,6 +32,8 @@ const role = z.enum([
   "inner-lid",
   "pump",
   "tube",
+  "packet",
+  "paper-part",
 ]);
 export type CommunityPackageRole = z.infer<typeof role>;
 
@@ -58,7 +60,7 @@ const row = z
           evidence: plain(220),
         }),
       )
-      .min(2)
+      .min(1)
       .max(24),
     coverageEvidence: plain(240).optional(),
   })
@@ -70,12 +72,20 @@ const row = z
       ctx.addIssue({ code: "custom", message: "source does not identify the exact GTIN" });
     if (new Set(value.parts.map((part) => part.evidence)).size !== value.parts.length)
       ctx.addIssue({ code: "custom", message: "duplicate source part" });
+    if (
+      value.parts.some(
+        (part) =>
+          part.shape === "paper-part" &&
+          (value.parts.length !== 1 || !["paper", "carton"].includes(part.material)),
+      )
+    )
+      ctx.addIssue({ code: "custom", message: "unlabelled paper must be the only reported part" });
   });
 
 export const CommunityPackagingCatalogueSchema = z
   .strictObject({
     schema: z.literal("fi-exact-package-observations-v1"),
-    records: z.array(row).max(1000),
+    records: z.array(row).max(1500),
   })
   .superRefine(({ records }, ctx) => {
     const keys = records.map((record) => record.gtin.padStart(14, "0"));

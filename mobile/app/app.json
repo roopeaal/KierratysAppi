@@ -14,8 +14,6 @@
       "buildNumber": "29",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Kameraa käytetään viivakoodin lukemiseen ja tuotteen kuvaamiseen. Kuva lähetetään tunnistukseen vain erillisellä hyväksynnälläsi.",
-        "NSLocalNetworkUsageDescription": "Lähiverkkoa käytetään tämän kehitysversion tuotehakuun Macin palvelimelta.",
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -44,6 +42,7 @@
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
@@ -63,7 +62,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Sijaintia käytetään laitteellasi lähimpien kierrätyspisteiden ja kunnan lajitteluohjeiden löytämiseen. Sijaintia ei tallenneta tai lähetetä.",
+          "locationWhenInUsePermission": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Valinnainen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,
@@ -76,7 +75,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Kameraa käytetään viivakoodin lukemiseen ja tuotteen kuvaamiseen. Kuva lähetetään tunnistukseen vain erillisellä hyväksynnälläsi.",
+          "cameraPermission": "Kameralla voit lukea viivakoodeja ja tunnistaa esineitä. Kuvat käsitellään laitteellasi.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -91,6 +90,7 @@
       ],
       "expo-font",
       "expo-status-bar",
+      "./plugins/with-ios-scene-delegate.cjs",
       "./plugins/with-security-boundaries.cjs"
     ],
     "runtimeVersion": {

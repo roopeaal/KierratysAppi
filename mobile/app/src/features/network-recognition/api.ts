@@ -1,5 +1,7 @@
 import {
   NetworkCapabilitiesSchema,
+  NetworkResultSchema,
+  isLegacyObjectKind,
   type NetworkSuggestionResult as NetworkResult,
   NetworkSuggestionResultSchema,
   networkCapabilitiesPath,
@@ -76,7 +78,24 @@ export function createNetworkRecognitionClient(origin: string | undefined, fetch
           return fail(signal.aborted ? "cancelled" : "invalid_response");
         }
         const parsed = NetworkSuggestionResultSchema.safeParse(raw);
-        if (!parsed.success || (parsed.data.status === "observed" && response.status !== 200))
+        if (!parsed.success) {
+          // An older server returns its original v1 JSON to an unrecognised
+          // Accept header. Recover without resending the photo.
+          const old = NetworkResultSchema.safeParse(raw);
+          if (
+            response.status === 200 &&
+            old.success &&
+            old.data.status === "observed" &&
+            old.data.observation.source.checkedOn === "2026-11-16" &&
+            old.data.observation.candidates.every(isLegacyObjectKind)
+          )
+            return {
+              status: "observed",
+              observation: { ...old.data.observation, presentation: "alternatives" },
+            };
+          return fail("invalid_response");
+        }
+        if (parsed.data.status === "observed" && response.status !== 200)
           return fail("invalid_response");
         return parsed.data;
       } catch {

@@ -14,8 +14,9 @@ import { useLanguage } from "@/i18n/language-context";
 import { ObjectSortingFlowView } from "./object-sorting-flow";
 import { AppText, Button, Paper, StatusPill, sharedStyles } from "./ui";
 
-const labels: Partial<Record<SortableObjectKind, MessageKey>> = {
+const labels: Record<SortableObjectKind, MessageKey> = {
   cup: "objectCup",
+  plate: "objectPlate",
   spoon: "objectSpoon",
   fork: "objectFork",
   knife: "objectKnife",
@@ -27,6 +28,15 @@ const labels: Partial<Record<SortableObjectKind, MessageKey>> = {
   battery: "objectBattery",
   phone: "objectPhone",
   textile: "objectTextile",
+  remote: "objectRemote",
+  electronics: "objectElectronics",
+  mouse: "objectMouse",
+  keyboard: "objectKeyboard",
+  laptop: "objectLaptop",
+  toaster: "objectToaster",
+  hairdryer: "objectHairdryer",
+  television: "objectTelevision",
+  headphones: "objectHeadphones",
 };
 export function ObjectCandidateResultView({
   result,
@@ -60,9 +70,7 @@ export function ObjectCandidateResultView({
     <Paper>
       <StatusPill label={t("objectCandidateUnverified")} tone="amber" />
       <AppText accessibilityRole="header" variant="heading" testID="object-candidate-title">
-        {headingKind
-          ? t(labels[headingKind] ?? "objectCandidateUnknown")
-          : t("objectCandidateTitle")}
+        {headingKind ? t(labels[headingKind]) : t("objectCandidateTitle")}
       </AppText>
       {result.status === "observed" ? (
         <>
@@ -72,7 +80,7 @@ export function ObjectCandidateResultView({
               kind={current.kind}
               showRegionControl={false}
               recordId={recordId ?? recyclingIntent(result, "object")}
-              label={t(labels[current.kind] ?? "objectCandidateUnknown")}
+              label={t(labels[current.kind])}
               onChangeObject={() => setSelection(undefined)}
             />
           ) : (
@@ -122,7 +130,7 @@ export function ObjectCandidateResultView({
                     {alternatives.map((kind) => (
                       <Button
                         key={kind}
-                        label={t(labels[kind] ?? "objectCandidateUnknown")}
+                        label={t(labels[kind])}
                         variant="secondary"
                         accessibilityHint={t("objectSortingConfirmHint")}
                         onPress={() => setSelection({ result, kind })}

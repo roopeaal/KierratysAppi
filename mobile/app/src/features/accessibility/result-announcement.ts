@@ -67,6 +67,19 @@ export function lookupAnnouncement(
     return { message: `${name}. ${t("packagingMissingTitle")}`, priority: "high" };
   }
 
+  if (state.result.components.length > 1) {
+    const parts = state.result.components;
+    const destinations = new Set(
+      parts.flatMap(({ sorting }) =>
+        sorting.status === "resolved" ? [localizedText(language, sorting.destination.label)] : [],
+      ),
+    );
+    const notice = destinations.size > 1 ? t("separatePartRoutes") : t("checkEachPart");
+    const uncertainty = parts.some(({ sorting }) => sorting.status !== "resolved")
+      ? ` ${t("needsCheckLabel")}.`
+      : "";
+    return { message: `${name}. ${notice}${uncertainty}`, priority: "high" };
+  }
   const firstSortingResult = state.result.components[0]?.sorting;
   if (!firstSortingResult) return { message: name, priority: "high" };
   if (firstSortingResult.status === "resolved") {

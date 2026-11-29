@@ -88,7 +88,9 @@ export default function MaterialCodeScreen() {
 
   return (
     <Screen scrollRef={scrollRef}>
-      <PageHeader onBack={() => router.back()} />
+      <PageHeader
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/identify"))}
+      />
       <PageIntro title={t("materialCodeTitle")} body={t("materialCodeBody")} />
 
       <View style={styles.form}>

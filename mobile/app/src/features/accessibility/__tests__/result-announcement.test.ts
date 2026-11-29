@@ -70,6 +70,34 @@ describe("lookup accessibility announcements", () => {
   });
 
   it("announces uncertainty before product metadata", () => {
+    const mixed = lookupAnnouncement(
+      {
+        status: "complete",
+        result: {
+          status: "resolved",
+          gtin: "6408430310708",
+          product: {},
+          components: [
+            {
+              sorting: {
+                status: "resolved",
+                destination: { label: { fi: "Muovi", en: "Plastic" } },
+              },
+            },
+            {
+              sorting: {
+                status: "resolved",
+                destination: { label: { fi: "Metalli", en: "Metal" } },
+              },
+            },
+            { sorting: { status: "unknown", nextAction: { fi: "Tarkista", en: "Check" } } },
+          ],
+        },
+      },
+      t,
+      "fi",
+    );
+    expect(mixed?.message).toBe("6408430310708. separatePartRoutes needsCheckLabel.");
     expect(
       lookupAnnouncement(
         {

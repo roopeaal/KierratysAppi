@@ -9,8 +9,11 @@ const hash = (p) => createHash("sha256").update(fs.readFileSync(p)).digest("hex"
 const manifest = JSON.parse(fs.readFileSync(path.join(source, "manifest.json")));
 for (const [p, h] of Object.entries(manifest.modelFiles))
   assert.equal(hash(path.join(source, "vision-int8-block32.mlmodelc", p)), h);
-const prototypes = path.join(root, "work/siglip-mobile-20261116.yV442u/text-prototypes.json");
-assert.equal(hash(prototypes), "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21");
+const prototypes = path.join(
+  root,
+  "mobile/app/modules/local-vision/ios/ObjectVocabulary/prototypes.json",
+);
+assert.equal(hash(prototypes), "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096");
 assert(!fs.existsSync(target), "staging_exists_refuse_overwrite");
 fs.mkdirSync(target);
 fs.cpSync(

@@ -97,6 +97,53 @@ describe("Finnish sorting engine", () => {
       candidateDestinations: ["deposit_return", "plastic_packaging"],
     });
   });
+  it.each(["yes", "no"] as const)(
+    "does not treat community deposit=%s as an established Finnish return status",
+    (value) => {
+      expect(
+        sortPackagingComponent({
+          component: component({
+            shape: observed("bottle"),
+            depositReturnStatus: observed(value, 0.99, "community"),
+          }),
+          context,
+        }),
+      ).toMatchObject({
+        status: "ambiguous",
+        reason: "deposit_status_unknown",
+        sources: [{ id: "fi.deposit.palpa" }],
+      });
+    },
+  );
+  it("does not transfer a container deposit to a separate lid", () => {
+    expect(
+      sortPackagingComponent({
+        component: component({
+          shape: observed("lid"),
+          depositReturnStatus: observed("yes", 0.99, "verified"),
+        }),
+        context,
+      }),
+    ).toMatchObject({ status: "resolved", destination: { id: "plastic_packaging" } });
+  });
+  it("keeps the hazardous-waste referral and its source ahead of deposit and material collection", () => {
+    expect(
+      sortPackagingComponent({
+        component: component({
+          shape: observed("can"),
+          depositReturnStatus: observed("yes", 0.95, "verified"),
+          conditions: { hazardousResidue: "unknown", pressurized: "yes", emptied: "unknown" },
+        }),
+        context: { ...context, evaluatedAt: "2026-11-27T12:00:00.000Z" },
+      }),
+    ).toMatchObject({
+      status: "unknown",
+      reason: "hazardous_or_pressurized",
+      sources: [
+        { id: "fi.packaging.hazardous-residue", checkedAt: "2026-11-27", jurisdiction: "FI" },
+      ],
+    });
+  });
 
   it("requires a bottle or jar before resolving glass-packaging collection", () => {
     const result = sortPackagingComponent({

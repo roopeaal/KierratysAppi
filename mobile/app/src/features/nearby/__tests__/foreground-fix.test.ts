@@ -10,6 +10,26 @@ const sample = (now: number): LocationFix => ({
 afterEach(() => vi.useRealTimers());
 
 describe("shared foreground location", () => {
+  it("can recover from a stalled permission sheet without starting a late watch", async () => {
+    vi.useFakeTimers();
+    let allow!: (value: boolean) => void;
+    const acquire = vi.fn(async () => sample(Date.now()));
+    const session = createForegroundFix(
+      () =>
+        new Promise<boolean>((resolve) => {
+          allow = resolve;
+        }),
+      acquire,
+    );
+    const check = expect(session.read(signal(), { prompt: true })).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await check;
+    allow(true);
+    await Promise.resolve();
+    expect(acquire).not.toHaveBeenCalled();
+  });
   it("uses one fix for multiple screens, expires it, and supports deliberate refresh", async () => {
     vi.useFakeTimers();
     const permission = vi.fn(async () => true);

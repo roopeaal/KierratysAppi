@@ -7,8 +7,8 @@ engine. No picomatch parser, regexp compiler or lib/utils is retained.
 
 ## Source patches and dependency metadata
 
-Pinned pnpm patches change imports in @expo/cli 58.1.21, @expo/metro-config
-58.0.23, Vite 8.3.5, Vitest 4.1.12, tinyglobby 0.2.17, fdir 6.5.0,
+Pinned pnpm patches change imports in @expo/cli 58.1.22, @expo/metro-config
+58.0.24, Vite 8.3.5, Vitest 4.1.12, tinyglobby 0.2.17, fdir 6.5.0,
 jest-util 29.7.0 and metro-file-map 0.87.1. Their upstream versions,
 registry integrities and installed licences remain unchanged.
 The version-scoped .pnpmfile.cjs readPackage hook replaces their dependency
@@ -16,6 +16,11 @@ edges with the real @keepitgreen/build-glob workspace package.
 It does not modify audit results or arbitrary packages. Future tool versions
 require a new source review; an unreviewed picomatch edge fails regression tests.
 pnpm records patch and hook checksums in the frozen lockfile.
+
+On 2026-11-27 the SDK 58.1 CLI/Metro patches were checked against the
+published tarballs: the three CLI imports and the Metro serializer import
+still use the adapter. The CLI's upstream third-party MIT notice is retained
+and covered by the installed-package regression test.
 
 Vite's optional resolveId regexp prefilter is removed. Its authoritative
 assetsInclude/URL handler and fs.deny protection remain and are integration-tested.

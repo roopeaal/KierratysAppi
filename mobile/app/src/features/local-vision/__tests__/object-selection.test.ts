@@ -5,23 +5,70 @@ import {
   objectKinds,
 } from "../object-candidates";
 import { objectCandidateChoices, selectableObjectCandidates } from "../object-selection";
+import { showPhotoCatalogueResult } from "../presentation";
 
 const result = (): Extract<ObjectPhotoResponse, { status: "observed" }> => ({
   status: "observed",
   observation: normalizeObjectCandidates(
     JSON.stringify({
-      schemaVersion: "siglip-object-candidates-v1",
+      schemaVersion: "siglip-object-candidates-v2",
       modelId: "google-siglip2-base224-block32-v1",
       modelRevision: "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
       preprocessing: "siglip2-jpeg-turbo3.2.1-islow-nosimd-srgb-aa22-224-nchw-v2",
       verification: "unverified",
       confidence: "uncalibrated",
       scope: "object_form_only",
-      checkedOn: "2026-11-16",
+      checkedOn: "2026-11-21",
       observedAt: "2026-11-16T18:00:00Z",
       scores: objectKinds.map((kind) => ({ kind, similarity: kind === "spoon" ? 0.3 : 0.1 })),
     }),
   ),
+});
+
+describe("catalogue panel beside native photo suggestions", () => {
+  it.each(["confirm", "alternatives"] as const)(
+    "hides a generic catalogue miss beside a remote-control suggestion (%s)",
+    (presentation) => {
+      const hint = result();
+      hint.observation.candidates = ["remote"];
+      hint.observation.presentation = presentation;
+      expect(showPhotoCatalogueResult({ status: "unknown" }, hint)).toBe(false);
+      expect(selectableObjectCandidates(hint)).toEqual(["remote"]);
+      expect(hint.observation.source.verification).toBe("unverified");
+    },
+  );
+
+  it("preserves catalogue recovery when there is no usable suggestion", () => {
+    const hint = result();
+    hint.observation.candidates = ["other"];
+    const miss = { status: "unknown" } as const;
+    expect(showPhotoCatalogueResult(miss, hint)).toBe(true);
+    hint.observation.focus = "multiple";
+    hint.observation.candidates = ["remote"];
+    expect(showPhotoCatalogueResult(miss, hint)).toBe(true);
+    expect(showPhotoCatalogueResult(miss, { status: "unavailable", reason: "failed" })).toBe(true);
+    expect(showPhotoCatalogueResult(miss)).toBe(true);
+  });
+
+  it("does not hide specific barcode or text evidence behind a visual hint", () => {
+    const hint = result();
+    expect(
+      showPhotoCatalogueResult({ status: "product_not_in_catalogue", gtin: "6415600502078" }, hint),
+    ).toBe(true);
+    expect(showPhotoCatalogueResult({ status: "ambiguous_barcode" }, hint)).toBe(true);
+    expect(showPhotoCatalogueResult({ status: "invalid_barcode" }, hint)).toBe(true);
+    expect(
+      showPhotoCatalogueResult(
+        {
+          status: "confirmation_required",
+          catalogueVersion: "test",
+          evidence: "image_text",
+          products: [],
+        },
+        hint,
+      ),
+    ).toBe(true);
+  });
 });
 describe("object candidate actions", () => {
   it("keeps actual normalized rank order without changing inference or confidence", () => {

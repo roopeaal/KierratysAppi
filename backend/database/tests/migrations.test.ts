@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 const databases: PGlite[] = [];
 const migrationPath = fileURLToPath(new URL("../migrations/0001_initial.sql", import.meta.url));
 const seedPath = fileURLToPath(new URL("../seeds/0001_reference_data.sql", import.meta.url));
+const evidencePath = fileURLToPath(
+  new URL("../seeds/0002_barcode_policy_evidence.sql", import.meta.url),
+);
 
 afterEach(async () => {
   await Promise.all(databases.splice(0).map((database) => database.close()));
@@ -173,6 +176,25 @@ describe("database migrations", () => {
     expect(sources.rows.map((row) => row.source_url)).toEqual([
       "https://rinkiin.fi/lajittelu-kotona/lajitteluohjeet/",
       "https://www.palpa.fi/for-consumers/faq/",
+    ]);
+    const evidence = await readFile(evidencePath, "utf8");
+    await database.exec(evidence);
+    await database.exec(evidence);
+    const versions = await database.query<{
+      version: string;
+      checked: string;
+      destination_id: string | null;
+    }>(`
+      SELECT v.version, s.checked_at::text AS checked, r.destination_id
+      FROM sorting_rule_versions v JOIN rule_sources s ON v.rule_source_id = s.id
+      JOIN sorting_rules r ON v.sorting_rule_id = r.id
+      WHERE r.id IN ('fi.deposit.palpa', 'fi.packaging.hazardous-residue')
+      ORDER BY v.version
+    `);
+    expect(versions.rows).toEqual([
+      { version: "fi-palpa-2026-08-10.1", checked: "2026-08-10", destination_id: "deposit_return" },
+      { version: "fi-palpa-2026-11-27.1", checked: "2026-11-27", destination_id: "deposit_return" },
+      { version: "fi-rinki-hazard-2026-11-27.1", checked: "2026-11-27", destination_id: null },
     ]);
   });
 });

@@ -19,6 +19,14 @@ export function recordingMaterialFromAnswer(
   return question === "material" ? overviewMaterials.find((value) => value === answer) : undefined;
 }
 
+/** A resolved collection can be logged without claiming a material. */
+export function recordingMaterialForDestination(
+  material: OverviewMaterial | undefined,
+  destination: string | undefined,
+): OverviewMaterial | undefined {
+  return material ?? (destination ? "other" : undefined);
+}
+
 export function recyclingIntent(scope: object, part: string): string {
   let parts = intents.get(scope);
   if (!parts) {

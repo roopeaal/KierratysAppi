@@ -5,7 +5,7 @@ export type TechnicalEventMap = {
     readonly providerId: string;
     readonly cacheHit: boolean;
   };
-  offline_queued: { readonly source: "camera" | "manual" | "history" };
+  lookup_offline: { readonly source: "camera" | "manual" | "history" };
 };
 
 export type TechnicalEventName = keyof TechnicalEventMap;

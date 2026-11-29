@@ -4,6 +4,7 @@ import {
   createPointAddressLookup,
   normalizePointAddress,
   resolvePointAddress,
+  resolveReverseAddress,
 } from "../point-address";
 
 const point: CollectionPoint = {
@@ -35,6 +36,15 @@ it("normalizes bounded street/locality without mistaking POI names for point ide
   );
   expect(normalizePointAddress({ postalCode: "00100" })).toBe("00100");
   expect(normalizePointAddress({ subregion: "Subregion" })).toBe("Subregion");
+  expect(normalizePointAddress({ street: "Example\nStreet" })).toBeNull();
+});
+it("validates a search origin and normalizes only returned address fields", async () => {
+  const lookup = vi.fn(async () => [{ city: "Town", streetNumber: "97" }]);
+  const { signal } = new AbortController();
+  expect(await resolveReverseAddress({ latitude: 91, longitude: 25 }, lookup, signal)).toBeNull();
+  expect(lookup).not.toHaveBeenCalled();
+  expect(await resolveReverseAddress({ latitude: 60, longitude: 25 }, lookup, signal)).toBe("Town");
+  expect(lookup).toHaveBeenCalledOnce();
 });
 it("sends only the public point coordinates and handles absent/provider failures", async () => {
   const lookup = vi.fn(async () => [{ city: "Town" }]);

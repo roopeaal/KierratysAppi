@@ -57,7 +57,7 @@ export const overviewFi = {
   overviewMaterialPaper: "Paperi",
   overviewMaterialWood: "Puu",
   overviewMaterialComposite: "Yhdistelmämateriaali",
-  overviewMaterialOther: "Muu materiaali",
+  overviewMaterialOther: "Muu / ei eritelty",
   recyclingMarkAction: "Merkitse kierrätetyksi",
   recyclingConfirmTitle: "Merkitäänkö tämä kierrätetyksi?",
   recyclingConfirmBody:
@@ -131,7 +131,7 @@ export const overviewEn: { readonly [Key in keyof typeof overviewFi]: string } =
   overviewMaterialPaper: "Paper",
   overviewMaterialWood: "Wood",
   overviewMaterialComposite: "Composite material",
-  overviewMaterialOther: "Other material",
+  overviewMaterialOther: "Other / not specified",
   recyclingMarkAction: "Mark as recycled",
   recyclingConfirmTitle: "Mark this as recycled?",
   recyclingConfirmBody:

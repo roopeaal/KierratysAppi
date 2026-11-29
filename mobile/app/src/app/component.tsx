@@ -60,7 +60,7 @@ export default function ManualComponentScreen() {
       sourceId: "local-user-observation",
       sourceName: t("localObservation"),
       sourceRecordId: `local-${Date.now()}`,
-      sourceUrl: "https://kierratysappi.local/user-observation",
+      sourceUrl: "https://kierratysappi.local/object-selection",
       retrievedAt: now,
       lastConfirmedAt: now,
       confidence: 0.9,
@@ -99,7 +99,9 @@ export default function ManualComponentScreen() {
 
   return (
     <Screen>
-      <PageHeader onBack={() => router.back()} />
+      <PageHeader
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/identify"))}
+      />
       <PageIntro title={t("selectMaterialTitle")} body={t("selectMaterialBody")} />
       <View style={styles.form}>
         <ChoiceGroup

@@ -15,6 +15,17 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.swift_version = '5.9'
   s.source_files = '*.{swift,c,h}'
+  require_relative 'store-assets'
+  StoreVisionAssets.check!(File.realpath(__dir__)) if ENV['EXPO_PUBLIC_APP_ENV'] == 'production'
+  s.preserve_paths = ['store-assets.rb', 'store-assets.json']
+  store_configured = File.directory?(File.join(__dir__, 'JpegDecoderAssets/TurboJPEG.xcframework')) && File.directory?(File.join(__dir__, 'SiglipCandidateAssets'))
+  s.script_phase = {
+    :name => 'Verify release recognition resources',
+    :execution_position => :before_compile,
+    :script => "if [ \"$CONFIGURATION\" = Release ]; then\n" +
+      (store_configured ? '/usr/bin/ruby "$PODS_TARGET_SRCROOT/store-assets.rb" --check' : 'echo "Stage the pinned iOS resources, then rerun pod install before archiving." >&2; exit 1') +
+      "\nfi"
+  }
   pod_config = {}
   if File.directory?(File.join(__dir__, 'JpegDecoderAssets/TurboJPEG.xcframework'))
     s.vendored_frameworks = 'JpegDecoderAssets/TurboJPEG.xcframework'
@@ -38,7 +49,7 @@ Pod::Spec.new do |s|
   if File.directory?(File.join(__dir__, 'SiglipCandidateAssets'))
     resource_bundles['KierratysSiglipCandidates'] = [
       'SiglipCandidateAssets/vision-int8-block32.mlmodelc',
-      'SiglipCandidateAssets/prototypes.json',
+      'ObjectVocabulary/prototypes.json',
       'SiglipCandidateAssets/Notices/*.txt'
     ]
   end
@@ -48,6 +59,7 @@ Pod::Spec.new do |s|
     ]
   end
   if ENV['KIG_MEMORY_QA'] == '1'
+    raise 'Memory probe must not be packaged for distribution' if ENV['EXPO_PUBLIC_APP_ENV'] == 'production'
     pod_config['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = (pod_config['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] || '$(inherited)') + ' LOCAL_MEMORY_QA'
     resource_bundles['KierratysMemoryProbeAssets'] = ['MemoryProbeAssets/*']
   end

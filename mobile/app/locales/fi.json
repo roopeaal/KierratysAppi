@@ -1,9 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "KeepItGreen",
-    "NSLocalNetworkUsageDescription": "Lähiverkkoa käytetään tämän kehitysversion tuotehakuun Macin palvelimelta.",
-    "NSLocationWhenInUseUsageDescription": "Sijaintia käytetään laitteellasi lähimpien kierrätyspisteiden ja kunnan lajitteluohjeiden löytämiseen. Sijaintia ei tallenneta tai lähetetä.",
-    "NSCameraUsageDescription": "Kameraa käytetään viivakoodin lukemiseen ja tuotteen kuvaamiseen. Kuva lähetetään tunnistukseen vain erillisellä hyväksynnälläsi."
+    "NSLocationWhenInUseUsageDescription": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Valinnainen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
+    "NSCameraUsageDescription": "Kameralla voit lukea viivakoodeja ja tunnistaa esineitä. Kuvat käsitellään laitteellasi."
   },
   "android": {
     "app_name": "KeepItGreen"

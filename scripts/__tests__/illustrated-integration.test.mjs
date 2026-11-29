@@ -87,8 +87,10 @@ test("bottom navigation is mounted inside the current providers and does not acq
   assert.match(nav, /aria-selected=\{selected === tab.id\}/);
   assert.match(nav, /router.dismissTo\(action.path\)/);
   assert.doesNotMatch(nav, /router.navigate\(|router.push\(/);
-  assert.match(nav, /onPress=\{\(\) => \{[\s\S]*?if \(action.requestLocation\) requestSearch\(\)/);
-  assert.doesNotMatch(nav, /readDeviceLocation|requestForegroundPermissionsAsync|setInterval/);
+  assert.doesNotMatch(
+    nav,
+    /readDeviceLocation|requestForegroundPermissionsAsync|requestSearch|setInterval/,
+  );
   assert.match(
     readFileSync("mobile/app/src/components/ui.tsx", "utf8"),
     /edges=\{activeTab\(path\)/,

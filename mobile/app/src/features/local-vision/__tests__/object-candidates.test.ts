@@ -1,4 +1,7 @@
-import { suggestionObservationFromScores } from "@kierratysappi/contracts/network-recognition";
+import {
+  legacyObjectKinds,
+  suggestionObservationFromScores,
+} from "@kierratysappi/contracts/network-recognition";
 import { encodePhotoBase64 } from "@kierratysappi/contracts/photo-image";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -18,14 +21,14 @@ const jpeg = encodePhotoBase64(
 );
 const signal = () => new AbortController().signal;
 const raw = (winner = "spoon") => ({
-  schemaVersion: "siglip-object-candidates-v1",
+  schemaVersion: "siglip-object-candidates-v2",
   modelId: "google-siglip2-base224-block32-v1",
   modelRevision: "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
   preprocessing: "siglip2-jpeg-turbo3.2.1-islow-nosimd-srgb-aa22-224-nchw-v2",
   verification: "unverified",
   confidence: "uncalibrated",
   scope: "object_form_only",
-  checkedOn: "2026-11-16",
+  checkedOn: "2026-11-21",
   observedAt: "2026-11-16T12:00:00Z",
   scores: objectKinds.map((kind) => ({ kind, similarity: kind === winner ? 0.2 : 0.01 })),
 });
@@ -35,6 +38,56 @@ const reader = (): ObjectNativeReader => ({
 });
 afterEach(() => vi.useRealTimers());
 describe("SigLIP camera candidates are bounded unverified object hints", () => {
+  it("uses bounded visual bytes only inside the new local bridge, never in a returned observation", () => {
+    const current = {
+      ...raw(),
+      schemaVersion: "siglip-object-candidates-v3",
+      visual: Array(768).fill(7),
+    };
+    for (const payload of [
+      current,
+      {
+        ...current,
+        modelId: "google-siglip2-base224-onnx-weight-int8-v1",
+        preprocessing: "siglip2-android-bitmap-srgb-aa22-224-nchw-v1",
+      },
+    ]) {
+      const observation = normalizeObjectCandidates(JSON.stringify(payload));
+      expect(observation.candidates[0]).toBe("spoon");
+      expect(observation).not.toHaveProperty("visual");
+      expect(observation.presentation).toBe("confirm");
+    }
+    for (const visual of [
+      [],
+      Array(769).fill(0),
+      Array(768).fill(128),
+      Array(768).fill(0.5),
+      null,
+    ]) {
+      expect(() => normalizeObjectCandidates(JSON.stringify({ ...current, visual }))).toThrow();
+    }
+    expect(() =>
+      normalizeObjectCandidates(JSON.stringify({ ...raw(), visual: current.visual })),
+    ).toThrow();
+    expect(() =>
+      normalizeObjectCandidates(JSON.stringify({ ...current, visual: undefined })),
+    ).toThrow();
+  });
+  it("can still read scores from an older installed native module without inventing new scores", () => {
+    const old = {
+      ...raw(),
+      schemaVersion: "siglip-object-candidates-v1",
+      checkedOn: "2026-11-16",
+      scores: legacyObjectKinds.map((kind) => ({ kind, similarity: kind === "cup" ? 0.2 : 0 })),
+    };
+    expect(normalizeObjectCandidates(JSON.stringify(old)).candidates[0]).toBe("cup");
+    expect(() =>
+      normalizeObjectCandidates(JSON.stringify({ ...raw(), scores: old.scores })),
+    ).toThrow();
+    expect(() =>
+      normalizeObjectCandidates(JSON.stringify({ ...old, scores: raw().scores })),
+    ).toThrow();
+  });
   it.each([
     [0.16, 0.1, "confirm"],
     [0.16, 0.14, "alternatives"],

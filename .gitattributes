@@ -3,6 +3,8 @@
 *.onnx binary
 # A frozen prototype digest must survive Windows core.autocrlf checkouts byte-for-byte.
 mobile/app/modules/local-vision/android/src/main/assets/siglip/prototypes.json -text
+mobile/app/modules/local-vision/ios/ObjectVocabulary/prototypes.json -text
+mobile/app/modules/local-vision/android/src/main/assets/siglip/*.txt text eol=lf
 # pnpm patch SHA-256 values must survive Windows core.autocrlf unchanged.
 patches/*.patch text eol=lf
 .pnpmfile.cjs text eol=lf

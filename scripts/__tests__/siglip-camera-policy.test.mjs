@@ -41,7 +41,7 @@ test("candidate bundle remains separate and optional with exact immutable vendor
   assert(!biome.files.includes.includes(`!${ios}`));
   assert(!biome.files.includes.includes("!**/*.mlmodelc"));
   const predictor = source(`${ios}siglip-object-predictor.swift`);
-  assert.match(predictor, /eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21/);
+  assert.match(predictor, /71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096/);
   assert.match(predictor, /e0490bf502e85c813dd3f640bdfcd1419f3915a5daf882da869a8bfca4525ff5/);
   assert.doesNotMatch(
     predictor,

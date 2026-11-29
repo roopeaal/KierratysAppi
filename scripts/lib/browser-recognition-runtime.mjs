@@ -23,10 +23,26 @@ export function browserRecognitionRuntime(
           platform === "win32" ? "python.exe" : "python",
         ),
     ),
-    assets: paths.resolve(environment.SIGLIP_ASSETS ?? paths.join(root, "work", "network-model")),
+    assets: paths.resolve(
+      environment.SIGLIP_ASSETS ?? paths.join(root, "work", "network-model-v3"),
+    ),
     webPort,
     apiPort,
     webOrigin: `http://localhost:${webPort}`,
     apiOrigin: `http://127.0.0.1:${apiPort}`,
   };
+}
+
+export async function warmBrowserRecognition(webOrigin, waitUntilReady, request = fetch) {
+  const deadline = Date.now() + 120_000;
+  // Poll only Metro's cheap status endpoint. Aborting an HTTP request does not
+  // cancel a render already queued in Metro; repeatedly polling HTML amplifies it.
+  await waitUntilReady(`${webOrigin}/status`, deadline);
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) throw Error("Recognition browser startup timed out");
+  const response = await request(`${webOrigin}/local-photo`, {
+    signal: AbortSignal.timeout(remaining),
+  });
+  await response.body?.cancel();
+  if (!response.ok) throw Error("Recognition browser route failed to start");
 }

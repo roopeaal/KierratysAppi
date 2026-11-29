@@ -20,7 +20,7 @@ export interface ObjectCandidates {
       | "google-siglip2-base224-onnx-weight-int8-v1"
       | typeof networkModelId;
     revision: string;
-    checkedOn: "2026-11-16";
+    checkedOn: "2026-11-16" | "2026-11-21";
     observedAt: string;
     verification: "unverified";
     confidence: "uncalibrated";
@@ -61,8 +61,14 @@ export function normalizeObjectCandidates(raw: unknown): ObjectCandidates {
       "checkedOn",
       "observedAt",
       "scores",
+      ...(v.schemaVersion === "siglip-object-candidates-v3" ? ["visual"] : []),
     ]) ||
-    v.schemaVersion !== "siglip-object-candidates-v1" ||
+    !(
+      (v.schemaVersion === "siglip-object-candidates-v1" && v.checkedOn === "2026-11-16") ||
+      ((v.schemaVersion === "siglip-object-candidates-v2" ||
+        v.schemaVersion === "siglip-object-candidates-v3") &&
+        v.checkedOn === "2026-11-21")
+    ) ||
     !(
       (v.modelId === "google-siglip2-base224-block32-v1" &&
         v.preprocessing === "siglip2-jpeg-turbo3.2.1-islow-nosimd-srgb-aa22-224-nchw-v2") ||
@@ -73,21 +79,23 @@ export function normalizeObjectCandidates(raw: unknown): ObjectCandidates {
     v.verification !== "unverified" ||
     v.confidence !== "uncalibrated" ||
     v.scope !== "object_form_only" ||
-    v.checkedOn !== "2026-11-16" ||
     typeof v.observedAt !== "string" ||
     v.observedAt.length > 32 ||
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/u.test(v.observedAt) ||
     !Number.isFinite(Date.parse(v.observedAt)) ||
-    !Array.isArray(v.scores) ||
-    v.scores.length !== objectKinds.length
+    !Array.isArray(v.scores)
   )
     throw Error("invalid_object");
   return {
-    ...objectSuggestionsFromScores(v.scores),
+    ...objectSuggestionsFromScores(
+      v.scores,
+      v.schemaVersion === "siglip-object-candidates-v1" ? "legacy" : "current",
+      v.visual,
+    ),
     source: {
       modelId: v.modelId as ObjectCandidates["source"]["modelId"],
       revision: v.modelRevision,
-      checkedOn: "2026-11-16",
+      checkedOn: v.checkedOn as ObjectCandidates["source"]["checkedOn"],
       observedAt: v.observedAt,
       verification: "unverified",
       confidence: "uncalibrated",

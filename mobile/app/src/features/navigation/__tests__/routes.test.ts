@@ -29,11 +29,8 @@ describe("integrated primary navigation", () => {
     expect(activeTab("/nearby")).toBe("nearby");
     expect(tabNavigation("/nearby", "nearby")).toBeNull();
     expect(tabNavigation("/", "home")).toBeNull();
-    expect(tabNavigation("/", "nearby")).toEqual({ path: "/nearby", requestLocation: true });
-    expect(tabNavigation("/nearby", "identify")).toEqual({
-      path: "/identify",
-      requestLocation: false,
-    });
+    expect(tabNavigation("/", "nearby")).toEqual({ path: "/nearby" });
+    expect(tabNavigation("/nearby", "identify")).toEqual({ path: "/identify" });
   });
 
   it("gives large text two rows rather than shrinking, hiding or truncating tab labels", () => {

@@ -3,14 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-test("manual address lookup is explicit, OS-only, ephemeral and never presented as GPS accuracy", () => {
+test("manual address lookup is explicit, directory-first, ephemeral and never presented as GPS accuracy", () => {
   const screen = read("mobile/app/src/app/nearby.tsx");
   const adapter = read("mobile/app/src/features/nearby/device-location.ts");
   const helper = read("mobile/app/src/features/nearby/manual-location.ts");
   assert.match(screen, /nearbyLocationHint/u);
+  assert.match(screen, /directoryAddress\(directory.data.points, input\)/u);
+  assert.match(screen, /!local && Platform.OS === "web"/u);
   assert.match(screen, /onPress=\{\(\) => void findByLocation\(\)\}/u);
   assert.match(screen, /setLocationInput\(""\)/u);
-  assert.match(screen, /accuracy: null,\s*origin: "address"/u);
+  assert.match(screen, /accuracy: null,\s*origin: \{ kind: "address"/u);
   assert.match(screen, /nearbyManualEstimate/u);
   assert.match(adapter, /Location\.geocodeAsync\(address\)/u);
   assert.match(adapter, /Platform\.OS === "web"/u);
@@ -19,6 +21,26 @@ test("manual address lookup is explicit, OS-only, ephemeral and never presented 
     /nominatim|fetch\(|AsyncStorage|console\.|trackEvent/u,
   );
   assert.match(read("mobile/app/src/app/legal.tsx"), /t\("nearbyLocationHint"\)/u);
+});
+test("Privacy distinguishes browser address search from native map-service recipients", () => {
+  const legal = read("mobile/app/src/app/legal.tsx");
+  assert.match(
+    legal,
+    /Platform\.OS === "web" \? \(\s*<AppText testID="privacy-address-local">\{t\("nearbyLocationNativeOnly"\)\}<\/AppText>/u,
+  );
+  assert.match(
+    legal,
+    /testID="privacy-address-estimate">\s*\{t\("nearbyOriginAddressDisclosure"\)\}/u,
+  );
+  const settingsCopy = read("mobile/localization/src/nearby.ts");
+  assert.match(
+    settingsCopy,
+    /Jos otat osoitearvion käyttöön, laitteen karttapalvelu voi vastaanottaa sijaintisi/u,
+  );
+  assert.match(
+    settingsCopy,
+    /If you enable address estimates, your device’s map service may receive your location/u,
+  );
 });
 test("nearest result identifies the source point without inventing missing names or types", () => {
   const screen = read("mobile/app/src/components/nearby-point-card.tsx");
@@ -92,12 +114,27 @@ test("automatic address estimates are foreground-only, sourced and use only publ
   assert.match(card, /nearbyLocationOnMap/u);
   assert.doesNotMatch(card, /nearbyCompleteAddress/u);
   const adapter = read("mobile/app/src/features/nearby/device-location.ts")
-    .split("export const readPointAddress")[1]
-    .split("const watchWeb")[0];
+    .split("const readNativeAddress")[1]
+    .split("export function readPointAddress")[0];
   assert.match(adapter, /foregroundPermission\(false\)/u);
   assert.match(adapter, /Location\.reverseGeocodeAsync\(coordinates\)/u);
   assert.doesNotMatch(adapter, /fetch\(|readDeviceLocation|requestForegroundPermissions/u);
   assert.match(read("mobile/app/src/app/nearby.tsx"), /setPrivacyOpen\(false\)/u);
+});
+test("location footer requires a separate opt-in and never persists a private address estimate", () => {
+  const footer = read("mobile/app/src/components/nearby-search-origin.tsx");
+  const screen = read("mobile/app/src/app/nearby.tsx");
+  const settings = read("mobile/app/src/app/settings.tsx");
+  const provider = read("mobile/app/src/features/nearby/foreground-context.tsx");
+  assert.match(footer, /!automaticAddress \|\| !coordinates \|\| Platform\.OS === "web"/u);
+  assert.match(footer, /return \(\) => request\.abort\(\)/u);
+  assert.match(settings, /nearbyOriginAddressDisclosure/u);
+  assert.match(provider, /AsyncStorage\.multiRemove\(\[autoLocationKey, autoAddressKey\]\)/u);
+  assert.match(screen, /automaticAddress=\{enabled === true && automaticAddress === true\}/u);
+  assert.ok(screen.indexOf("<NearbySearchOrigin") < screen.indexOf('label={t("nearbyRefresh")}'));
+  assert.match(screen, /timestamp: fix\.timestamp/u);
+  assert.match(screen, /60_000 - \(Date\.now\(\) - timestamp\)/u);
+  assert.doesNotMatch(footer + screen, /AsyncStorage|fetch\(|console\.|trackEvent/u);
 });
 test("all surfaces share one fixed light theme without a system appearance listener", () => {
   const tokens = read("mobile/app/src/theme/tokens.ts");
@@ -153,10 +190,11 @@ test("a nearby launch can only prompt on an explicit action; automatic lookup is
   const tabs = read("mobile/app/src/components/bottom-navigation.tsx");
   const screen = read("mobile/app/src/app/nearby.tsx");
   const intent = read("mobile/app/src/features/nearby/search-intent.ts");
-  assert.match(
-    tabs,
-    /if \(action.requestLocation\) requestSearch\(\);\s*router.dismissTo\(action.path\)/u,
-  );
+  assert.match(tabs, /router.dismissTo\(action.path\)/u);
+  assert.doesNotMatch(tabs, /requestSearch|requestLocation/u);
+  const settings = read("mobile/app/src/app/settings.tsx");
+  assert.match(settings, /read\(request\.signal, \{ prompt: true \}\)/u);
+  assert.match(settings, /if \(request.signal.aborted\) return;\s*await setEnabled\(true\)/u);
   assert.match(screen, /const explicit = consumeSearchRequest\(\)/u);
   assert.match(
     screen,

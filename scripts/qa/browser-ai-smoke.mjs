@@ -1,5 +1,6 @@
 // Actual exported/development web app + actual own-server model. No API/model mocking.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { expect as baseExpect, chromium } from "@playwright/test";
@@ -191,6 +192,153 @@ try {
   evidence.cases.push(
     "EN persistence across navigation/reload; dark, narrow viewport and reduced motion",
   );
+  // Optional licensed fixture from the quality-evaluation cache. Check the
+  // published image digest before the browser can send anything to localhost.
+  if (process.env.WEB_AI_QA_IMAGE_CACHE) {
+    const file = fs.realpathSync(
+      path.join(process.env.WEB_AI_QA_IMAGE_CACHE, "commons-2797841.jpg"),
+    );
+    assert(isContainedPath(path.join(root, "work"), file));
+    assert.equal(new URL(base).hostname, "localhost");
+    const image = fs.readFileSync(file);
+    assert.equal(
+      createHash("sha256").update(image).digest("hex"),
+      "aef3d28afd94e39ae88b236af652f576a3a845fc83b96fbc40e13b1067ec19a0",
+    );
+    await page
+      .getByTestId("web-image-input")
+      .setInputFiles({ name: "test-headphones.jpg", mimeType: "image/jpeg", buffer: image });
+    await page.getByTestId("local-photo-recognize").click();
+    assert.equal(posts.length, 2);
+    await page.getByTestId("network-photo-send").click();
+    await expect(page.getByTestId("object-candidate-title")).toHaveText("Headphones");
+    await page.getByTestId("object-confirm-yes").click();
+    await expect(page.getByTestId("object-sorting-heading")).toContainText("WEEE");
+    await expect(page.getByTestId("object-sorting-source").first()).toContainText("SER-kierrätys");
+    assert.equal(posts.length, 3);
+    evidence.cases.push(
+      "Actual new object: headphones image → explicit consent → confirm headphones → sourced WEEE guidance",
+    );
+    await page.goto(`${base}/local-photo`);
+    await expect(page.getByTestId("web-camera-open")).toBeVisible();
+  }
+  // Licensed uncut Open Images development control: previously plate first.
+  if (process.env.WEB_AI_RANK_FIXTURE) {
+    const source = fs.realpathSync(process.env.WEB_AI_RANK_FIXTURE);
+    assert(isContainedPath(path.join(root, "work"), source));
+    assert.equal(new URL(base).hostname, "localhost");
+    const bytes = fs.readFileSync(source);
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      "0d963722bed2c8448f76f73f55cc386e3fd95fcfdea008b96bdf3703bc4cd3a2",
+    );
+    await page
+      .getByTestId("web-image-input")
+      .setInputFiles({ name: "uncut-fork.jpg", mimeType: "image/jpeg", buffer: bytes });
+    await page.getByTestId("local-photo-recognize").click();
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        new URL(r.url()).pathname === "/v1/recycling/object-image",
+    );
+    await page.getByTestId("network-photo-send").click();
+    const result = await (await response).json();
+    assert.equal(result.observation.candidates[0], "fork");
+    assert.equal(result.observation.presentation, "alternatives");
+    assert.doesNotMatch(JSON.stringify(result), /"(?:visual|embedding|scores)"/u);
+    await expect(page.locator('[data-testid^="object-choice-"]').first()).toHaveAttribute(
+      "data-testid",
+      "object-choice-fork",
+    );
+    await page.getByTestId("object-choice-fork").click();
+    await page.getByTestId("object-answer-material-metal").click();
+    await expect(page.getByTestId("object-sorting-heading")).toContainText("Metal");
+    evidence.cases.push(
+      "Uncut licensed fork scene → real server → fork first, not plate → user confirms metal",
+    );
+    await page.goto(`${base}/local-photo`);
+    await expect(page.getByTestId("web-camera-open")).toBeVisible();
+  }
+  // Optional real-image cases share the same four-per-minute quota as the UI.
+  async function sendWithQuotaRecovery() {
+    const send = async () => {
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            new URL(r.url()).pathname === "/v1/recycling/object-image",
+        ),
+        page.getByTestId("network-photo-send").click(),
+      ]);
+      return response;
+    };
+    let response = await send();
+    if (response.status() === 429) {
+      await expect(page.getByRole("alert")).toContainText("too many requests");
+      const seconds = Number((await response.headerValue("retry-after")) ?? 60);
+      assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
+      await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
+      response = await send();
+    }
+    assert.equal(response.status(), 200);
+  }
+  const captionFixture = process.env.WEB_AI_CAPTION_FIXTURE;
+  const televisionFixture = captionFixture ?? process.env.WEB_AI_TIEBREAK_FIXTURE;
+  if (televisionFixture) {
+    const source = fs.realpathSync(televisionFixture);
+    assert(isContainedPath(path.join(root, "work"), source));
+    assert.equal(new URL(base).hostname, "localhost");
+    const bytes = fs.readFileSync(source);
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      captionFixture
+        ? "90266341bc43aaf6cd4601a99b2ad5450ec03db08cf8f8b3aa109d71085e4fe5"
+        : "5def435fcaca845bb87706b8d0de6b91b1e0050c9121a72013a785fc61717a31",
+    );
+    await page
+      .getByTestId("web-image-input")
+      .setInputFiles({ name: "full-scene.jpg", mimeType: "image/jpeg", buffer: bytes });
+    await page.getByTestId("local-photo-recognize").click();
+    await sendWithQuotaRecovery();
+    const first = page.locator('[data-testid^="object-choice-"]').first();
+    await expect(first).toHaveAttribute("data-testid", "object-choice-television");
+    await expect(page.getByTestId("object-sorting-flow")).toHaveCount(0);
+    await first.click();
+    await expect(page.getByTestId("object-sorting-heading")).toContainText("WEEE");
+    evidence.cases.push(
+      captionFixture
+        ? "Previously empty full frame → television option → explicit confirmation → WEEE"
+        : "Full frame → television before keyboard → confirmed television → WEEE",
+    );
+    await page.goto(`${base}/local-photo`);
+    await expect(page.getByTestId("web-camera-open")).toBeVisible();
+  }
+  // Previously this licensed whole-frame bowl photograph prompted a cup choice.
+  if (process.env.WEB_AI_OUTSIDE_FIXTURE) {
+    const source = fs.realpathSync(process.env.WEB_AI_OUTSIDE_FIXTURE);
+    assert(isContainedPath(path.join(root, "work"), source));
+    assert.equal(new URL(base).hostname, "localhost");
+    const bytes = fs.readFileSync(source);
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      "39f9c138636d1d47d1f2e9d60f74526fdde497c6cb36a5cef32e3b9ed2597a7e",
+    );
+    await page
+      .getByTestId("web-image-input")
+      .setInputFiles({ name: "uncut-bowl.jpg", mimeType: "image/jpeg", buffer: bytes });
+    await page.getByTestId("local-photo-recognize").click();
+    await sendWithQuotaRecovery();
+    await expect(page.getByTestId("object-candidate-result")).toContainText(
+      "object type is unclear",
+    );
+    await expect(page.locator('[data-testid^="object-choice-"]')).toHaveCount(0);
+    await expect(page.getByTestId("object-confirm-yes")).toHaveCount(0);
+    await page.getByTestId("object-candidate-guide").click();
+    await expect(page).toHaveURL(/\/guide(?:[/?#]|$)/u);
+    evidence.cases.push("Uncut bowl → no cup suggestion → unknown message → manual sorting guide");
+    await page.goto(`${base}/local-photo`);
+    await expect(page.getByTestId("web-camera-open")).toBeVisible();
+  }
   // Connection failure is an actual browser transport error, not a fabricated model result.
   await context.setOffline(true);
   await page.getByTestId("web-camera-open").click();
@@ -198,15 +346,15 @@ try {
   await context.setOffline(false);
   evidence.cases.push("Offline capability recovery without camera or upload");
   for (const [language, consent] of [
-    ["fi", "Kuva lähetetään tunnistuspalvelimelle."],
-    ["en", "Your photo is sent to the recognition server."],
+    ["fi", "Kuva lähetetään näytettyyn tunnistuspalvelimeen vain, jos hyväksyt lähetyksen."],
+    ["en", "It is sent to the recognition server shown only if you confirm."],
   ]) {
     await page.evaluate(
       (value) => localStorage.setItem("@kierratysappi/language/v1", value),
       language,
     );
     await page.goto(`${base}/legal`);
-    await expect(page.getByText(consent, { exact: false })).toBeVisible();
+    await expect(page.getByTestId("privacy-photo-processing")).toContainText(consent);
     assert.doesNotMatch(await page.locator("body").innerText(), /OpenAI/u);
   }
   assert.deepEqual(forbiddenRequests, [], "No retired paid endpoint or OpenAI request");

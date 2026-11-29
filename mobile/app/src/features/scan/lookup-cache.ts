@@ -12,8 +12,8 @@ const key = "@kierratysappi/offline-lookup-cache/v1",
   maxBytes = 1_000_000;
 type Entry = { gtin: string; language: Language; savedAt: number; result: ProductLookupResult };
 async function read(now: number): Promise<Entry[]> {
+  const text = await AsyncStorage.getItem(key);
   try {
-    const text = await AsyncStorage.getItem(key);
     if (!text || text.length > maxBytes) return [];
     const raw: unknown = JSON.parse(text);
     if (!Array.isArray(raw)) return [];
@@ -40,7 +40,9 @@ async function read(now: number): Promise<Entry[]> {
       if (
         !result.success ||
         (result.data.status !== "resolved" && result.data.status !== "packaging_missing") ||
-        result.data.gtin.padStart(14, "0") !== e.gtin
+        result.data.gtin.padStart(14, "0") !== e.gtin ||
+        Date.parse(result.data.cache.storedAt) > now ||
+        Date.parse(result.data.cache.expiresAt) <= now
       )
         return [];
       return [{ gtin: e.gtin, language: e.language, savedAt: e.savedAt, result: result.data }];
@@ -55,7 +57,7 @@ export async function cachedLookup(
   now = Date.now(),
 ): Promise<ProductLookupResult | null> {
   return withRecyclingStorageLock(async () => {
-    const found = (await read(now)).find(
+    const found = (await read(now).catch(() => [])).find(
       (e) => e.gtin === gtin.padStart(14, "0") && e.language === language,
     );
     if (
@@ -73,6 +75,7 @@ export async function cacheLookup(
   generation = localDataGeneration(),
 ): Promise<void> {
   if (result.status !== "resolved" && result.status !== "packaging_missing") return;
+  if (Date.parse(result.cache.storedAt) > now || Date.parse(result.cache.expiresAt) <= now) return;
   if (JSON.stringify(result).length > 50000) return;
   await withRecyclingStorageLock(async () => {
     if (generation !== localDataGeneration()) return;

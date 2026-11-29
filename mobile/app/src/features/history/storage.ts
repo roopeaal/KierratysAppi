@@ -1,13 +1,13 @@
 import { GtinSchema } from "@kierratysappi/domain";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { z } from "zod";
+import { LANGUAGE_KEY } from "../../i18n/preference";
 import { withRecyclingStorageLock } from "../overview/storage";
 import { invalidateLocalDataWork } from "../security/local-data-generation";
 import { type HistoryArtwork, HistoryArtworkSchema } from "./product-artwork";
 
 const HISTORY_ENABLED_KEY = "@kierratysappi/history-enabled/v1";
 const HISTORY_KEY = "@kierratysappi/history/v1";
-const PENDING_KEY = "@kierratysappi/pending-lookups/v1";
 const FEEDBACK_KEY = "@kierratysappi/feedback-drafts/v1";
 const APP_STORAGE_PREFIX = "@kierratysappi/";
 const historySchema = z
@@ -59,8 +59,8 @@ export async function isHistoryEnabled(): Promise<boolean> {
 
 export async function setHistoryEnabled(enabled: boolean): Promise<void> {
   await withRecyclingStorageLock(async () => {
-    await AsyncStorage.setItem(HISTORY_ENABLED_KEY, String(enabled));
     if (!enabled) await AsyncStorage.removeItem(HISTORY_KEY);
+    await AsyncStorage.setItem(HISTORY_ENABLED_KEY, String(enabled));
   });
 }
 
@@ -87,7 +87,9 @@ export async function clearHistory(): Promise<void> {
 export async function clearAllLocalData(): Promise<void> {
   invalidateLocalDataWork();
   await withRecyclingStorageLock(async () => {
-    const appKeys = (await AsyncStorage.getAllKeys()).filter(isAppStorageKey);
+    const appKeys = (await AsyncStorage.getAllKeys()).filter(
+      (key) => isAppStorageKey(key) && key !== LANGUAGE_KEY,
+    );
     if (appKeys.length > 0) await AsyncStorage.multiRemove(appKeys);
   });
 }
@@ -96,22 +98,25 @@ export function isAppStorageKey(key: string): boolean {
   return key.startsWith(APP_STORAGE_PREFIX);
 }
 
-export async function queuePendingLookup(gtin: string): Promise<void> {
-  const checked = GtinSchema.parse(gtin);
-  await withRecyclingStorageLock(async () => {
-    const current = await readBoundedArray(PENDING_KEY, 10, GtinSchema);
-    await AsyncStorage.setItem(
-      PENDING_KEY,
-      JSON.stringify([checked, ...current.filter((item) => item !== checked)].slice(0, 10)),
-    );
-  });
-}
-
 export async function saveFeedbackDraft(draft: FeedbackDraft): Promise<void> {
   const checked = feedbackSchema.parse(draft);
   await withRecyclingStorageLock(async () => {
     const current = await readBoundedArray(FEEDBACK_KEY, 20, feedbackSchema);
-    await AsyncStorage.setItem(FEEDBACK_KEY, JSON.stringify([checked, ...current].slice(0, 20)));
+    const other = current.filter((r) => r.gtin !== checked.gtin || r.category !== checked.category);
+    await AsyncStorage.setItem(FEEDBACK_KEY, JSON.stringify([checked, ...other].slice(0, 20)));
+  });
+}
+
+export async function readFeedbackDrafts(gtin: string | undefined): Promise<FeedbackDraft[]> {
+  const selected = gtin === undefined ? undefined : GtinSchema.parse(gtin);
+  return withRecyclingStorageLock(async () => {
+    const rows = await readBoundedArray(FEEDBACK_KEY, 20, feedbackSchema);
+    const latest = new Map<string, FeedbackDraft>();
+    for (const row of rows) {
+      if (row.gtin === selected && !latest.has(row.category))
+        latest.set(row.category, { ...row, gtin: row.gtin });
+    }
+    return [...latest.values()];
   });
 }
 
@@ -120,8 +125,9 @@ async function readBoundedArray<T>(
   maximum: number,
   schema: z.ZodType<T>,
 ): Promise<T[]> {
+  // A storage I/O failure says nothing about the validity of previously saved data.
+  const stored = await AsyncStorage.getItem(key);
   try {
-    const stored = await AsyncStorage.getItem(key);
     if (stored && stored.length > 128_000) throw Error("storage_bound");
     const parsed: unknown = stored ? JSON.parse(stored) : [];
     return Array.isArray(parsed)

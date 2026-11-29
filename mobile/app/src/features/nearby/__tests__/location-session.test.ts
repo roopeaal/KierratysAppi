@@ -31,6 +31,20 @@ async function tick() {
 afterEach(() => vi.useRealTimers());
 
 describe("foreground one-shot location", () => {
+  it.each(["requestPermission", "servicesEnabled"] as const)(
+    "bounds the OS preflight even if %s never settles",
+    async (key) => {
+      vi.useFakeTimers();
+      const { port } = setup();
+      port[key] = () => new Promise<never>(() => {});
+      const check = expect(
+        locateOnce(port, new AbortController().signal, 100),
+      ).rejects.toMatchObject({ reason: "timeout" });
+      await vi.advanceTimersByTimeAsync(100);
+      await check;
+      expect(port.watch).not.toHaveBeenCalled();
+    },
+  );
   it("does not start location acquisition when permission is denied", async () => {
     const { port } = setup(false);
     await expect(locateOnce(port, new AbortController().signal)).rejects.toMatchObject({

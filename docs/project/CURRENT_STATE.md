@@ -1,5 +1,7 @@
 # Current state
 
+- **29 Nov source update:** broader Finnish offline barcode guidance with provenance, coordinated regional rules, improved photo suggestions, and local recycling recording, recovery and location privacy fixes. Current local checks are in [testing](../testing.md). Neither store is cleared; see [handoff](../../mobile/store/submission.md).
+
 - Assessment includes the licensed 93-code offline packaging catalogue. 92 codes have at least one destination (215 of 223 listed parts). Three overlap separately reviewed Saarioinen observations and keep priority; the separately reviewed deposit code brings the total to 93 codes with at least one bundled destination. Community observations are unverified and partial; the independent benchmark was not imported.
 
 - The school assessment uses the existing team app and its [browser walkthrough](../setup.md#esittele-selaimessa). A fresh install reproduced the web-enhanced native press-state type mismatch; the shared style callback now promises only `pressed`. No new device binary, experimental model, or public release is included.

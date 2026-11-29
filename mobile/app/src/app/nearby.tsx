@@ -4,11 +4,12 @@ import {
 } from "@kierratysappi/contracts/collection-points";
 import type { MessageKey } from "@kierratysappi/localization";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Linking, Platform, StyleSheet, View } from "react-native";
 import snapshot from "@/assets/data/finland-recycling.json";
 import { ChoiceChip } from "@/components/choice-chip";
 import { NearbyPointCard } from "@/components/nearby-point-card";
+import { type NearbyOrigin, NearbySearchOrigin } from "@/components/nearby-search-origin";
 import {
   AppInput,
   AppText,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui";
 import { announceAccessibility } from "@/features/accessibility/announcements";
 import { readAddressLocation } from "@/features/nearby/device-location";
+import { directoryAddress } from "@/features/nearby/directory-address";
 import { useForegroundLocation } from "@/features/nearby/foreground-context";
 import { LocationIssue } from "@/features/nearby/location-session";
 import { AddressLookupIssue } from "@/features/nearby/manual-location";
@@ -45,7 +47,7 @@ type State =
       status: "ready";
       results: NearbyResults;
       accuracy: number | null;
-      origin: "device" | "address";
+      origin: NearbyOrigin;
     };
 const errors = {
   permission: "nearbyPermission",
@@ -57,7 +59,7 @@ const errors = {
 
 export default function NearbyScreen() {
   const { fromCoordinates } = useSortingRegion();
-  const { enabled, foreground, read, setEnabled } = useForegroundLocation();
+  const { enabled, automaticAddress, foreground, read, setEnabled } = useForegroundLocation();
   const router = useRouter();
   const { t, language } = useLanguage();
   const { palette } = useAppTheme();
@@ -70,6 +72,20 @@ export default function NearbyScreen() {
   const [manualOpen, setManualOpen] = useState(false);
   const [locationInput, setLocationInput] = useState("");
   const active = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (state.status !== "ready" || state.origin.kind !== "device" || !state.origin.coordinates)
+      return;
+    const { timestamp } = state.origin;
+    const timer = setTimeout(
+      () => {
+        setState((current) =>
+          current === state ? { ...current, origin: { kind: "device", timestamp } } : current,
+        );
+      },
+      Math.max(0, 60_000 - (Date.now() - timestamp)),
+    );
+    return () => clearTimeout(timer);
+  }, [state]);
   const clear = useCallback(() => {
     active.current?.abort();
     active.current = null;
@@ -115,8 +131,8 @@ export default function NearbyScreen() {
           setState({
             status: "ready",
             results,
-            accuracy: fix.coords.accuracy ?? 0,
-            origin: "device",
+            accuracy: fix.coords.accuracy,
+            origin: { kind: "device", coordinates: fix.coords, timestamp: fix.timestamp },
           });
 
           announceAccessibility(t("nearbyResult"), "high");
@@ -134,7 +150,7 @@ export default function NearbyScreen() {
     [t, fromCoordinates, read, setEnabled],
   );
   const findByLocation = async () => {
-    if (active.current || Platform.OS === "web") return;
+    if (active.current) return;
     const input = locationInput;
     clear();
     Keyboard.dismiss();
@@ -147,14 +163,24 @@ export default function NearbyScreen() {
     setState({ status: "loading" });
     announceAccessibility(t("nearbyLoading"));
     try {
-      const coordinates = await readAddressLocation(input, controller.signal);
+      const local = directoryAddress(directory.data.points, input);
+      if (!local && Platform.OS === "web") {
+        setState({ status: "error", message: "nearbyLocalAddressMissing" });
+        return;
+      }
+      const coordinates = local ?? (await readAddressLocation(input, controller.signal));
       if (controller.signal.aborted) return;
       const results = buildNearbyResults(directory.data.points, coordinates);
       if (!results.reported.length && !results.missing.length) {
         setState({ status: "error", message: "nearbyNoResult" });
         announceAccessibility(t("nearbyNoResult"), "high");
       } else {
-        setState({ status: "ready", results, accuracy: null, origin: "address" });
+        setState({
+          status: "ready",
+          results,
+          accuracy: null,
+          origin: { kind: "address", address: input.trim(), timestamp: Date.now() },
+        });
 
         announceAccessibility(`${t("nearbyResult")}. ${t("nearbyManualEstimate")}`, "high");
       }
@@ -319,7 +345,7 @@ export default function NearbyScreen() {
             <AppText variant="small" muted>
               {t("nearbyQuickCaution")}
             </AppText>
-            {state.origin === "address" && (
+            {state.origin.kind === "address" && (
               <AppText variant="small" muted>
                 {t("nearbyManualEstimate")}
               </AppText>
@@ -345,13 +371,7 @@ export default function NearbyScreen() {
               </AppText>
             )}
           </View>
-          <Button
-            label={t("nearbyRefresh")}
-            variant="quiet"
-            onPress={() => void find({ prompt: true, refresh: true })}
-            testID="nearby-find"
-          />
-          {!enabled && state.origin === "device" && (
+          {!enabled && state.origin.kind === "device" && (
             <View style={sharedStyles.tightStack}>
               <AppText muted>{t("nearbyAutomaticBrief")}</AppText>
               <Button
@@ -362,6 +382,19 @@ export default function NearbyScreen() {
               />
             </View>
           )}
+          {foreground && (
+            <NearbySearchOrigin
+              key={`${state.origin.kind}:${state.origin.timestamp}`}
+              origin={state.origin}
+              automaticAddress={enabled === true && automaticAddress === true}
+            />
+          )}
+          <Button
+            label={t("nearbyRefresh")}
+            variant="quiet"
+            onPress={() => void find({ prompt: true, refresh: true })}
+            testID="nearby-find"
+          />
         </>
       )}
       {linkError && <AppText accessibilityRole="alert">{t("nearbyLinkError")}</AppText>}
@@ -377,42 +410,45 @@ export default function NearbyScreen() {
             }}
             testID="nearby-location-toggle"
           />
-          {manualOpen &&
-            (Platform.OS === "web" ? (
-              <AppText>{t("nearbyLocationNativeOnly")}</AppText>
-            ) : (
-              <View style={sharedStyles.tightStack}>
-                <AppText>{t("nearbyLocationHint")}</AppText>
-                <AppInput
-                  accessibilityLabel={t("nearbyLocationLabel")}
-                  accessibilityHint={t("nearbyLocationHint")}
-                  autoCorrect={false}
-                  autoComplete="off"
-                  maxLength={160}
-                  value={locationInput}
-                  onChangeText={setLocationInput}
-                  placeholder={t("nearbyLocationPlaceholder")}
-                  placeholderTextColor={palette.faint}
-                  returnKeyType="search"
-                  onSubmitEditing={() => void findByLocation()}
-                  style={[
-                    styles.locationInput,
-                    {
-                      color: palette.ink,
-                      borderColor: palette.borderStrong,
-                      backgroundColor: palette.surfaceRaised,
-                    },
-                  ]}
-                  testID="nearby-location-input"
-                />
-                <Button
-                  label={t("nearbyLocationAction")}
-                  onPress={() => void findByLocation()}
-                  disabled={!locationInput.trim()}
-                  testID="nearby-location-submit"
-                />
-              </View>
-            ))}
+          {manualOpen && (
+            <View style={sharedStyles.tightStack}>
+              <AppText>
+                {t(Platform.OS === "web" ? "nearbyLocationNativeOnly" : "nearbyLocationHint")}
+              </AppText>
+              <AppInput
+                accessibilityLabel={t("nearbyLocationLabel")}
+                accessibilityHint={t(
+                  Platform.OS === "web" ? "nearbyLocationNativeOnly" : "nearbyLocationHint",
+                )}
+                autoCorrect={false}
+                autoComplete="off"
+                maxLength={160}
+                value={locationInput}
+                onChangeText={setLocationInput}
+                placeholder={
+                  Platform.OS === "web" ? "Betonitie 5, Helsinki" : t("nearbyLocationPlaceholder")
+                }
+                placeholderTextColor={palette.faint}
+                returnKeyType="search"
+                onSubmitEditing={() => void findByLocation()}
+                style={[
+                  styles.locationInput,
+                  {
+                    color: palette.ink,
+                    borderColor: palette.borderStrong,
+                    backgroundColor: palette.surfaceRaised,
+                  },
+                ]}
+                testID="nearby-location-input"
+              />
+              <Button
+                label={t("nearbyLocationAction")}
+                onPress={() => void findByLocation()}
+                disabled={!locationInput.trim()}
+                testID="nearby-location-submit"
+              />
+            </View>
+          )}
         </View>
       )}
       <View style={styles.provenance}>
@@ -452,9 +488,16 @@ export default function NearbyScreen() {
             <AppText variant="small" muted>
               {t("nearbyCaution")}
             </AppText>
-            <AppText variant="small" muted>
-              {t("nearbyAddressDisclosure")}
-            </AppText>
+            {Platform.OS !== "web" && (
+              <>
+                <AppText variant="small" muted>
+                  {t("nearbyAddressDisclosure")}
+                </AppText>
+                <AppText variant="small" muted>
+                  {t("nearbyOriginAddressDisclosure")}
+                </AppText>
+              </>
+            )}
           </View>
         )}
       </View>

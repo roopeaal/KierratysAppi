@@ -1,9 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "KeepItGreen",
-    "NSLocalNetworkUsageDescription": "This development version uses the local network to look up products through the server on your Mac.",
-    "NSLocationWhenInUseUsageDescription": "Your location is used on your device to find nearby recycling points and municipal sorting guidance. It is not saved or uploaded.",
-    "NSCameraUsageDescription": "The camera is used to read barcodes and photograph products. An image is sent for identification only after your separate approval."
+    "NSLocationWhenInUseUsageDescription": "Your location helps find nearby recycling points and municipal sorting guidance. Optional address estimates may share your location with your device’s map service.",
+    "NSCameraUsageDescription": "Use the camera to scan barcodes and identify items. Photos are processed on your device."
   },
   "android": {
     "app_name": "KeepItGreen"

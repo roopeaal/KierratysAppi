@@ -12,17 +12,15 @@ import {
   useRef,
 } from "react";
 import { historyArtworkFor } from "@/features/history/product-artwork";
-import { addHistoryEntry, queuePendingLookup } from "@/features/history/storage";
+import { addHistoryEntry } from "@/features/history/storage";
 import { offlineCatalogue } from "@/features/local-vision/catalogue";
 import { isExpoGoHost } from "@/features/runtime/host";
 import { localDataGeneration } from "@/features/security/local-data-generation";
 import { useLanguage } from "@/i18n/language-context";
 import { trackTechnicalEvent } from "@/telemetry/technical-events";
-import barcodeData from "../../../assets/data/off-finland-barcodes.json";
-import communityPackagingData from "../../../assets/data/fi-package-observations.json";
 import { LookupNetworkError, requestProductLookup } from "./api";
-import { createBarcodeLibraryLookup } from "./barcode-library";
-import { createCommunityPackagingLookup } from "./community-packaging-lookup";
+import { lookupBundledCommunityPackaging, lookupBundledPackaging } from "./assessment-packaging";
+import { bundledIdentityLookup } from "./bundled-identity";
 import { lookupWithIdentityBackup, shouldSaveOnlineLookup } from "./local-first-lookup";
 import { cachedLookup, cacheLookup } from "./lookup-cache";
 import { createPublicIdentityLookup } from "./public-identity-lookup";
@@ -41,7 +39,11 @@ type LookupAttempt =
 
 type ScanSessionContextValue = {
   readonly state: SessionState;
-  readonly lookupBarcode: (raw: string, source: ScanSource) => Promise<LookupAttempt>;
+  readonly lookupBarcode: (
+    raw: string,
+    source: ScanSource,
+    scope?: "bundled-only",
+  ) => Promise<LookupAttempt>;
   readonly reset: () => void;
 };
 
@@ -60,17 +62,15 @@ const originalLookup = createRuntimeBarcodeLookup(
   requestProductLookup,
   publicOnlineLookup,
 );
-const bundled = createBarcodeLibraryLookup(barcodeData);
-const communityPackaging = createCommunityPackagingLookup(communityPackagingData);
 async function localFirstLookup(gtin: Gtin, language: "fi" | "en", signal: AbortSignal) {
   const generation = localDataGeneration();
   const reviewed = reviewedBarcodeLookup(gtin, language);
   if (reviewed) return reviewed;
   const cached = await cachedLookup(gtin, language);
   if (cached?.status === "resolved") return cached;
-  const community = communityPackaging(gtin, language);
+  const community = lookupBundledCommunityPackaging(gtin, language);
   if (community) return community;
-  const backup = cached ?? bundled.lookup(gtin, language);
+  const backup = cached ?? bundledIdentityLookup(gtin, language);
   const result = await lookupWithIdentityBackup(
     () => originalLookup(gtin, language, signal),
     backup,
@@ -89,7 +89,7 @@ export function ScanSessionProvider({ children }: PropsWithChildren) {
   const previousScan = useRef<{ gtin: Gtin; at: number } | undefined>(undefined);
 
   const lookupBarcode = useCallback(
-    async (raw: string, source: ScanSource): Promise<LookupAttempt> => {
+    async (raw: string, source: ScanSource, scope?: "bundled-only"): Promise<LookupAttempt> => {
       const parsed = parseGtin(raw);
       if (!parsed.ok) {
         dispatch({ type: "invalid", input: raw });
@@ -111,7 +111,13 @@ export function ScanSessionProvider({ children }: PropsWithChildren) {
       trackTechnicalEvent("scan_decoded", { source });
       void (async () => {
         try {
-          const result = await localFirstLookup(parsed.value, language, controller.signal);
+          const result: ProductLookupResult =
+            scope === "bundled-only"
+              ? (lookupBundledPackaging(parsed.value, language) ?? {
+                  status: "not_found",
+                  gtin: parsed.value,
+                })
+              : await localFirstLookup(parsed.value, language, controller.signal);
           if (controller.signal.aborted || generation !== localDataGeneration()) return;
           dispatch({ type: "completed", gtin: parsed.value, result });
           trackTechnicalEvent("lookup_completed", {
@@ -130,8 +136,7 @@ export function ScanSessionProvider({ children }: PropsWithChildren) {
           if (controller.signal.aborted || generation !== localDataGeneration()) return;
           dispatch({ type: "offline", gtin: parsed.value });
           if (error instanceof LookupNetworkError) {
-            trackTechnicalEvent("offline_queued", { source });
-            void queuePendingLookup(parsed.value).catch(() => undefined);
+            trackTechnicalEvent("lookup_offline", { source });
           }
         } finally {
           if (currentRequest.current === controller) {

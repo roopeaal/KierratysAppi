@@ -54,8 +54,11 @@ test("paid cloud entry and disclosures are removed without removing local or own
   const messages = source("mobile/localization/src/local-vision.ts");
   assert.doesNotMatch(messages, /localVisionCloud|OpenAI|paid API|maksullista rajapintaa/u);
   const privacy = source("mobile/app/src/app/legal.tsx");
-  assert.match(privacy, /t\("localVisionPrivacy"\)/u);
-  assert.match(privacy, /t\("networkConsent"\)/u);
+  assert.match(privacy, /usesNetworkRecognition\(Platform\.OS, isExpoGoHost\(\)\)/u);
+  assert.match(
+    privacy,
+    /t\(networkPhotos \? "networkPrivacyExplanation" : "localVisionPrivacy"\)/u,
+  );
   assert.doesNotMatch(privacy, /localVisionCloud|photoPrivacy/u);
 });
 

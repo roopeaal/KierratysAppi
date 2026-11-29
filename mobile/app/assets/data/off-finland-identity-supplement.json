@@ -1,0 +1,24 @@
+{
+  "schema": "off-finland-barcode-v1",
+  "checkedAt": "2026-11-26",
+  "source": {
+    "name": "Open Food Facts contributors",
+    "licence": "ODbL-1.0 / DbCL-1.0",
+    "url": "https://world.openfoodfacts.org",
+    "scope": "source-tagged-sold-in-finland-not-complete-market"
+  },
+  "products": [
+    {
+      "gtin": "6412000030026",
+      "name": "Maksalaatikko 400 g",
+      "names": { "fi": "Maksalaatikko 400 g", "en": "Liver casserole 400 g" },
+      "brands": "Saarioinen"
+    },
+    {
+      "gtin": "6412000030576",
+      "name": "Lasagne 300 g",
+      "names": { "fi": "Lasagne 300 g", "en": "Lasagne 300 g" },
+      "brands": "Saarioinen"
+    }
+  ]
+}

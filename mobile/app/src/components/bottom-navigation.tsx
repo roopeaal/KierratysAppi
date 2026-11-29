@@ -8,7 +8,6 @@ import {
   primaryTabs,
   tabNavigation,
 } from "@/features/navigation/routes";
-import { useNearbySearch } from "@/features/nearby/search-context";
 import { useLanguage } from "@/i18n/language-context";
 import { interaction, useAppTheme } from "@/theme/tokens";
 import { ActionIcon } from "./action-icon";
@@ -20,7 +19,6 @@ import { AppText } from "./ui";
 export function BottomNavigation() {
   const path = usePathname();
   const router = useRouter();
-  const { requestSearch } = useNearbySearch();
   const { t } = useLanguage();
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -60,7 +58,6 @@ export function BottomNavigation() {
             onPress={() => {
               const action = tabNavigation(path, tab.id);
               if (!action) return;
-              if (action.requestLocation) requestSearch();
               router.dismissTo(action.path);
             }}
             style={({ pressed }) => [

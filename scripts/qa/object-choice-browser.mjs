@@ -201,7 +201,11 @@ try {
     await get("object-choice-bottle").click();
     await get("object-answer-material-plastic").click();
     await inspect("packaging-question");
+    await get("object-answer-use-packaging").click();
+    await get("object-sort-another-part").waitFor();
+    await get("object-sorting-back").click();
     await get("object-answer-use-deposit").click();
+    assert.equal(await get("object-sort-another-part").count(), 0);
     assert.match(
       await get("object-sorting-heading").innerText(),
       /palautusautomaatti|Retail return/,

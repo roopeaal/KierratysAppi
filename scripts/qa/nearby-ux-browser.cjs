@@ -76,14 +76,14 @@ async function noOverflow(page) {
     await page.getByTestId("nearby-location-toggle").click();
     await page
       .getByText(
-        "Osoitehaku toimii iPhone- ja Android-sovelluksessa. Selaimessa voit hakea laitteen sijainnilla.",
+        "Kirjoita kierrätyspisteen koko katuosoite ja paikkakunta. Selain hakee vain mukana olevasta pisteluettelosta.",
         { exact: true },
       )
       .waitFor();
     assert.equal(
       await page.getByTestId("nearby-location-input").count(),
-      0,
-      "Web must not collect an address for an unavailable provider",
+      1,
+      "Web supports a strictly local full point-address lookup",
     );
     await page.screenshot({ path: path.join(evidenceDir, "manual-web-fi.png"), fullPage: true });
     await page.getByTestId("nearby-location-toggle").click();
@@ -348,11 +348,11 @@ async function noOverflow(page) {
     await en.getByTestId("nearby-location-toggle").click();
     await en
       .getByText(
-        "Address search is available in the iPhone and Android app. In a browser, use device location instead.",
+        "Enter the collection point’s full street address and town. The browser only searches the directory on this device.",
         { exact: true },
       )
       .waitFor();
-    assert.equal(await en.getByTestId("nearby-location-input").count(), 0);
+    assert.equal(await en.getByTestId("nearby-location-input").count(), 1);
     await english.close();
 
     const denied = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -393,7 +393,7 @@ async function noOverflow(page) {
     await h.waitForFunction((before) => window.qaLocation.clear > before, clearsBeforeTimeout);
     await held.close();
     console.log(
-      "PASS: one-press Home, non-acquiring direct URL, independently ranked five real points, reported/unknown/excluded materials, source/date, keyboard details, offline, FI/EN, dark, 320/390 and 130% synthetic text, denial/cancel/timeout and watcher cleanup; manual-address web limitation in FI/EN with no address input. No user GPS or native acceptance.",
+      "PASS: one-press Home, non-acquiring direct URL, independently ranked five real points, reported/unknown/excluded materials, source/date, keyboard details, offline, FI/EN, dark, 320/390 and 130% synthetic text, denial/cancel/timeout and watcher cleanup; local-directory address form in FI/EN. No user GPS or native acceptance.",
     );
   } finally {
     await browser.close();

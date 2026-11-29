@@ -1,6 +1,7 @@
+import type { MessageKey } from "@kierratysappi/localization";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { IconDisc } from "@/components/home-elements";
 import { TactilePressable as Pressable } from "@/components/tactile-pressable";
 import {
@@ -16,18 +17,37 @@ import {
 } from "@/components/ui";
 import { isHistoryEnabled } from "@/features/history/storage";
 import { useForegroundLocation } from "@/features/nearby/foreground-context";
+import { LocationIssue } from "@/features/nearby/location-session";
 import { useSortingRegion } from "@/features/region/context";
 import { useLanguage } from "@/i18n/language-context";
 import { controls, interaction, radius, spacing, useAppTheme } from "@/theme/tokens";
+
+const locationErrors = {
+  permission: "nearbyPermission",
+  services: "nearbyServices",
+  timeout: "nearbyTimeout",
+  unavailable: "nearbyUnavailable",
+  cancelled: "nearbyUnavailable",
+} as const;
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { t, language, setLanguage, storageError } = useLanguage();
   const { palette } = useAppTheme();
-  const { enabled: automaticLocation, setEnabled } = useForegroundLocation();
-  const { clearDevice } = useSortingRegion();
-  const [locationError, setLocationError] = useState(false);
+  const {
+    enabled: automaticLocation,
+    automaticAddress,
+    read,
+    setEnabled,
+    setAutomaticAddress,
+  } = useForegroundLocation();
+  const { clearDevice, fromCoordinates } = useSortingRegion();
+  const [locationError, setLocationError] = useState<MessageKey>();
+  const [retryDisableLocation, setRetryDisableLocation] = useState(false);
+  const [retryDisableAddress, setRetryDisableAddress] = useState(false);
+  const locationRequest = useRef<AbortController | null>(null);
   const [savingLocation, setSavingLocation] = useState(false);
+  const savingAddress = useRef(false);
   const [history, setHistory] = useState<boolean | "loading" | "error">("loading");
   const [focusedLanguage, setFocusedLanguage] = useState<"fi" | "en" | null>(null);
   useFocusEffect(
@@ -42,9 +62,56 @@ export default function SettingsScreen() {
         });
       return () => {
         active = false;
+        locationRequest.current?.abort();
       };
     }, []),
   );
+  const toggleAutomaticLocation = async (value: boolean) => {
+    if (locationRequest.current) return;
+    const request = new AbortController();
+    locationRequest.current = request;
+    setSavingLocation(true);
+    setLocationError(undefined);
+    try {
+      if (value) {
+        const fix = await read(request.signal, { prompt: true });
+        if (request.signal.aborted) return;
+        await setEnabled(true);
+        if (!request.signal.aborted) fromCoordinates(fix.coords);
+      } else {
+        clearDevice();
+        await setEnabled(false);
+        setRetryDisableLocation(false);
+        setRetryDisableAddress(false);
+      }
+    } catch (error) {
+      if (!value) setRetryDisableLocation(true);
+      if (request.signal.aborted) return;
+      const message =
+        error instanceof LocationIssue ? locationErrors[error.reason] : "nearbyPreferenceError";
+      setLocationError(message);
+    } finally {
+      locationRequest.current = null;
+      setSavingLocation(false);
+    }
+  };
+  const toggleAutomaticAddress = async () => {
+    if (!automaticLocation || automaticAddress === null || savingAddress.current) return;
+    savingAddress.current = true;
+    setSavingLocation(true);
+    setLocationError(undefined);
+    const value = !(automaticAddress || retryDisableAddress);
+    try {
+      await setAutomaticAddress(value);
+      setRetryDisableAddress(false);
+    } catch {
+      if (!value) setRetryDisableAddress(true);
+      setLocationError("nearbyPreferenceError");
+    } finally {
+      savingAddress.current = false;
+      setSavingLocation(false);
+    }
+  };
   return (
     <Screen testID="settings-screen">
       <PageHeader onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
@@ -106,27 +173,62 @@ export default function SettingsScreen() {
                   : "nearbyAutomaticOff",
             )}
           </AppText>
-          {locationError && (
-            <AppText accessibilityRole="alert">{t("nearbyPreferenceError")}</AppText>
-          )}
-          {(automaticLocation || locationError) && (
+          {locationError && <AppText accessibilityRole="alert">{t(locationError)}</AppText>}
+          {automaticLocation !== null && (
             <Button
               variant="quiet"
-              testID="settings-location-off"
+              testID={
+                automaticLocation || retryDisableLocation
+                  ? "settings-location-off"
+                  : "settings-location-on"
+              }
               busy={savingLocation}
-              label={t("nearbyDisableAutomatic")}
-              onPress={() => {
-                if (savingLocation) return;
-                setSavingLocation(true);
-                clearDevice();
-                void setEnabled(false)
-                  .then(
-                    () => setLocationError(false),
-                    () => setLocationError(true),
-                  )
-                  .finally(() => setSavingLocation(false));
-              }}
+              disabled={savingLocation}
+              label={t(
+                retryDisableLocation
+                  ? "retry"
+                  : automaticLocation
+                    ? "nearbyDisableAutomatic"
+                    : "nearbyEnableAutomatic",
+              )}
+              onPress={() =>
+                void toggleAutomaticLocation(!(automaticLocation || retryDisableLocation))
+              }
             />
+          )}
+          {Platform.OS !== "web" && locationError === "nearbyPermission" && (
+            <Button
+              variant="quiet"
+              label={t("openSettings")}
+              onPress={() =>
+                void Linking.openSettings().catch(() => setLocationError("nearbyLinkError"))
+              }
+            />
+          )}
+          {Platform.OS !== "web" && automaticLocation && automaticAddress !== null && (
+            <View style={sharedStyles.tightStack} testID="settings-automatic-address">
+              <AppText variant="label">{t("nearbyOriginAddressSetting")}</AppText>
+              <AppText variant="small" muted>
+                {t("nearbyOriginAddressDisclosure")}
+              </AppText>
+              <Button
+                variant="quiet"
+                label={t(
+                  retryDisableAddress
+                    ? "retry"
+                    : automaticAddress
+                      ? "nearbyOriginAddressDisable"
+                      : "nearbyOriginAddressEnable",
+                )}
+                onPress={() => void toggleAutomaticAddress()}
+                disabled={savingLocation}
+                testID={
+                  automaticAddress || retryDisableAddress
+                    ? "settings-address-off"
+                    : "settings-address-on"
+                }
+              />
+            </View>
           )}
         </Paper>
         <Paper>

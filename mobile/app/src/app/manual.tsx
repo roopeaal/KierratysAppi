@@ -39,7 +39,10 @@ export default function ManualEntryScreen() {
 
   return (
     <Screen testID="manual-entry-screen">
-      <PageHeader onBack={() => router.back()} testID="manual-close-action" />
+      <PageHeader
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/identify"))}
+        testID="manual-close-action"
+      />
       <PageIntro title={t("manualEntry")} body={t("manualLocation")} />
       <Paper style={styles.body}>
         <View style={sharedStyles.tightStack}>

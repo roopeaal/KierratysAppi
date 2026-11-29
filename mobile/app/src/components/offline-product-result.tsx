@@ -1,10 +1,11 @@
 import type { OfflineProduct, OfflineProductResult } from "@kierratysappi/domain/offline-product";
 import { View } from "react-native";
 import { recyclingIntent } from "@/features/overview/recording";
+import { bundledPhotoGuideCode } from "@/features/scan/assessment-packaging";
 import { openExternalUrl } from "@/features/security/external-links";
 import { useLanguage } from "@/i18n/language-context";
 import { RecyclingRecordAction } from "./recycle-action";
-import { AppText, InlineLink, Paper, StatusPill, sharedStyles } from "./ui";
+import { AppText, Button, InlineLink, Paper, StatusPill, sharedStyles } from "./ui";
 
 function SourceProduct({ product }: { product: OfflineProduct }) {
   const { t } = useLanguage();
@@ -34,11 +35,14 @@ function SourceProduct({ product }: { product: OfflineProduct }) {
 export function OfflineProductResultView({
   result,
   recordId,
+  onBundledGuide,
 }: {
   result: OfflineProductResult;
   recordId?: string;
+  onBundledGuide: (gtin: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const code = bundledPhotoGuideCode(result, language);
   return (
     <View style={sharedStyles.stack} testID="offline-product-result">
       <StatusPill label={t("offlineProductLocal")} tone="amber" />
@@ -46,15 +50,17 @@ export function OfflineProductResultView({
         {t(
           result.status === "catalogue_match"
             ? "offlineProductFound"
-            : result.status === "confirmation_required"
-              ? "offlineProductSuggestion"
-              : result.status === "ambiguous_barcode"
-                ? "offlineProductConflict"
-                : result.status === "invalid_barcode"
-                  ? "offlineProductInvalid"
-                  : result.status === "unavailable"
-                    ? "localVisionUnavailable"
-                    : "offlineProductUnknown",
+            : code
+              ? "bundledPhotoBarcodeFound"
+              : result.status === "confirmation_required"
+                ? "offlineProductSuggestion"
+                : result.status === "ambiguous_barcode"
+                  ? "offlineProductConflict"
+                  : result.status === "invalid_barcode"
+                    ? "offlineProductInvalid"
+                    : result.status === "unavailable"
+                      ? "localVisionUnavailable"
+                      : "offlineProductUnknown",
         )}
       </AppText>
       {result.status === "catalogue_match" && (
@@ -72,7 +78,7 @@ export function OfflineProductResultView({
       )}
       {result.status === "product_not_in_catalogue" && (
         <AppText>
-          {t("offlineProductMissingCode")} {result.gtin}
+          {t(code ? "offlineProductCodeRead" : "offlineProductMissingCode")} {result.gtin}
         </AppText>
       )}
       {result.status === "confirmation_required" && (
@@ -83,16 +89,25 @@ export function OfflineProductResultView({
           ))}
         </>
       )}
-      {(result.status === "unknown" || result.status === "product_not_in_catalogue") && (
+      {!code && (result.status === "unknown" || result.status === "product_not_in_catalogue") && (
         <AppText>{t("offlineProductRetake")}</AppText>
       )}
-      <AppText>{t("offlineProductSorting")}</AppText>
-      {(result.status === "catalogue_match" || result.status === "confirmation_required") && (
-        <RecyclingRecordAction
-          recordId={recordId ?? recyclingIntent(result, "offline")}
-          label={result.status === "catalogue_match" ? result.product.name : undefined}
+      {code ? (
+        <Button
+          label={t("bundledPhotoOpenGuide")}
+          onPress={() => onBundledGuide(code)}
+          testID="photo-detected-guide"
         />
+      ) : (
+        <AppText>{t("offlineProductSorting")}</AppText>
       )}
+      {!code &&
+        (result.status === "catalogue_match" || result.status === "confirmation_required") && (
+          <RecyclingRecordAction
+            recordId={recordId ?? recyclingIntent(result, "offline")}
+            label={result.status === "catalogue_match" ? result.product.name : undefined}
+          />
+        )}
     </View>
   );
 }

@@ -2,6 +2,8 @@ import {
   NetworkImageRequestSchema,
   NetworkResultSchema,
   NetworkSuggestionResultSchema,
+  forLegacyRecognition,
+  legacySuggestionMediaType,
   networkCapabilitiesPath,
   networkConsentVersion,
   networkModelId,
@@ -61,25 +63,18 @@ export function registerObjectImageRoutes(
       try {
         const raw = await recognizer.recognize(clean, controller.signal);
         const expanded = request.headers.accept === networkSuggestionMediaType;
+        const v2 = request.headers.accept === legacySuggestionMediaType;
         // Validate the full provider output before projecting a legacy response.
         const checked = NetworkSuggestionResultSchema.safeParse(raw);
         const validated = checked.success ? checked.data : NetworkResultSchema.parse(raw);
         const result = expanded
           ? NetworkSuggestionResultSchema.parse(validated)
-          : NetworkResultSchema.parse(
-              validated.status === "observed"
-                ? {
-                    ...validated,
-                    observation: {
-                      focus: validated.observation.focus,
-                      candidates: validated.observation.candidates.slice(0, 3),
-                      source: validated.observation.source,
-                    },
-                  }
-                : validated,
+          : (v2 ? NetworkSuggestionResultSchema : NetworkResultSchema).parse(
+              forLegacyRecognition(validated, v2),
             );
         reply.header("Vary", "Accept");
         if (expanded) reply.type(networkSuggestionMediaType);
+        else if (v2) reply.type(legacySuggestionMediaType);
         return reply.code(result.status === "observed" ? 200 : 503).send(result);
       } catch {
         return reply.code(503).send({ status: "unavailable", reason: "failed" });

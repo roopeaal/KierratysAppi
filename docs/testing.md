@@ -1,5 +1,7 @@
 # Testaus
 
+**29.11.2026 · paikallinen lähdekoodinäyttö:** `pnpm validate` 2 304/2 304, `pnpm test:store` 16/16, FI/EN-selainarviointi ja riippuvuusauditointi (0 tiedotetta) läpäisivät samalla sovelluskoodilla. Expo Go -manifestit ja iOS/Android-JS-viennit läpäisivät; asiakassovellusta ei ajettu. Tuotannon allekirjoittamaton Android AAB läpäisi Kotlin-testit, `bundletool validate`, malli- ja ELF-tarkistukset (target 36). Kehitysallekirjoitettu iOS Release 0.1.0 (33) asennettiin iPhoneen ja käynnistettiin ilman Metroa; paketin FI/EN-lupatekstit, malli ja 13 tietosuojamanifestia tarkistettiin. Osoitearvion laitekoe ei ole valmis. Tämä ei ole GitHub CI:n, fyysisen Samsungin tai kauppajakelun näyttö. [Kauppaportit](../mobile/store/submission.md).
+
 ```sh
 pnpm validate
 pnpm security:audit
@@ -142,7 +144,4 @@ raportoi tunnetun high-löydöksen; sitä ei ohitettu (korvaus kuvataan alla).
   KierratysAppi/mainiin fast-forward-pushilla. Auditointipolitiikka, appikoodi,
   mallit ja aineistot säilyvät. Puhelinasennusta tai KeepItGreen-repoa ei muutettu.
 
-Kuvantunnistuksen yleinen luotettavuus, kaikki materiaalit/alueet, oikean
-Samsungin kamera ja pitkäaikainen muistinkulutus eivät ole näillä testeillä
-varmennettuja. MEM-01-muistidiagnostiikka on avoin. Nämä rajat eivät poistu
-dokumentaation siirtämisen mukana.
+Kuvantunnistuksen yleinen luotettavuus, kaikki materiaalit ja alueet, Samsungin kamera sekä pitkäaikainen muistinkulutus (MEM-01) ovat edelleen varmentamatta.

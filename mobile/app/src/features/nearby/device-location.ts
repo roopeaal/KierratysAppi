@@ -1,8 +1,10 @@
+import type { CollectionPoint } from "@kierratysappi/contracts/collection-points";
+import type { Coordinates } from "@kierratysappi/domain";
 import * as Location from "expo-location";
 import { Platform } from "react-native";
 import { type LocationPort, locateOnce } from "./location-session";
 import { AddressLookupIssue, createManualLocationLookup } from "./manual-location";
-import { createPointAddressLookup } from "./point-address";
+import { createReverseAddressLookup, pointAddressCoordinates } from "./point-address";
 
 let permissionRequest: Promise<boolean> | undefined;
 export async function foregroundPermission(prompt: boolean): Promise<boolean> {
@@ -26,12 +28,23 @@ export const readAddressLocation = createManualLocationLookup(async (address, si
   return Location.geocodeAsync(address);
 });
 
-export const readPointAddress = createPointAddressLookup(async (coordinates, signal) => {
+const readNativeAddress = createReverseAddressLookup(async (coordinates, signal) => {
   if (Platform.OS === "web") return [];
   if (Platform.OS === "android" && !(await foregroundPermission(false))) return [];
   if (signal.aborted) return [];
   return Location.reverseGeocodeAsync(coordinates);
 });
+
+export function readPointAddress(point: CollectionPoint, signal: AbortSignal) {
+  const coordinates = pointAddressCoordinates(point);
+  return coordinates ? readNativeAddress(coordinates, signal) : Promise.resolve(null);
+}
+
+// Called only with the separate automatic-address opt-in active.
+export async function readNearbyOriginAddress(coordinates: Coordinates, signal: AbortSignal) {
+  if (Platform.OS === "web" || signal.aborted || !(await foregroundPermission(false))) return null;
+  return signal.aborted ? null : readNativeAddress(coordinates, signal);
+}
 
 const watchWeb: LocationPort["watch"] = async (onFix, onError) => {
   // Expo's web adapter retains an unbounded module-level last-known fix.

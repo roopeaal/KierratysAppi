@@ -1,5 +1,6 @@
 import { localizedText } from "@kierratysappi/localization";
 import { evaluateObjectSorting, type SortableObjectKind } from "@kierratysappi/recycling-engine";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { announceAccessibility } from "@/features/accessibility/announcements";
@@ -30,6 +31,7 @@ export function ObjectSortingFlowView({
   const { t, language } = useLanguage(),
     { selection } = useSortingRegion();
   const key = `${kind}:${selection?.municipalityCode ?? "none"}`;
+  const router = useRouter();
   const [state, setState] = useState({
     key,
     answers: [] as string[],
@@ -140,12 +142,24 @@ export function ObjectSortingFlowView({
           <AppText testID="object-sorting-explanation">
             {localizedText(language, step.explanation)}
           </AppText>
+          {step.status === "guidance" && current.answers.includes("packaging") && (
+            <View style={sharedStyles.tightStack}>
+              <AppText variant="small">{t("otherPackagingParts")}</AppText>
+              <Button
+                label={t("sortAnotherPart")}
+                variant="secondary"
+                testID="object-sort-another-part"
+                onPress={() => router.push("/component")}
+              />
+            </View>
+          )}
           {step.status === "guidance" &&
             step.exceptions.map((e) => <AppText key={e.en}>{localizedText(language, e)}</AppText>)}
           {step.status === "guidance" && (
             <RecyclingRecordAction
               recordId={recordId ?? recyclingIntent(recordingScope, "object")}
               material={recordedMaterial}
+              destination={localizedText(language, step.destination)}
               label={label ?? localizedText(language, step.destination)}
             />
           )}

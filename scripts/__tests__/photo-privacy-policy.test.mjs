@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -25,7 +27,12 @@ test("own-server recognition is explicit, ephemeral, bounded and separate from p
   assert.match(routes, /max: 4/);
   assert.match(routes, /no-store/);
   assert.doesNotMatch(routes, /request.log|console\.|writeFile|cache\.set/);
-  assert.match(read("mobile/app/src/app/legal.tsx"), /networkConsent/);
+  const legal = read("mobile/app/src/app/legal.tsx");
+  assert.match(legal, /networkPhotos \? "networkPrivacyExplanation" : "localVisionPrivacy"/u);
+  assert.match(legal, /networkPhotos && networkRecognitionOrigin\?\.startsWith\("http:"\)/u);
+  const consentCopy = read("mobile/localization/src/network-recognition.ts");
+  assert.match(consentCopy, /vain, jos hyväksyt lähetyksen/u);
+  assert.match(consentCopy, /only if you confirm/u);
 });
 
 test("native photo entry passes real installed constants to the camera guard", () => {
@@ -40,37 +47,21 @@ test("legacy photo links redirect without camera, upload or paid provider code",
   assert.doesNotMatch(screen, /useCameraPermissions|fetch\(|requestPhoto|OpenAI|CameraView/u);
 });
 
-test("native permission purpose includes both barcode and explicitly approved image recognition", () => {
+test("native camera does not enable audio or change build versions", () => {
   const app = JSON.parse(read("mobile/app/app.json")).expo;
   const camera = app.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === "expo-camera");
-  for (const purpose of [app.ios.infoPlist.NSCameraUsageDescription, camera[1].cameraPermission]) {
-    assert.match(purpose, /viivakoodin/u);
-    assert.match(purpose, /tuotteen kuvaamiseen/u);
-    assert.match(purpose, /erillisellä hyväksynnälläsi/u);
-    assert.doesNotMatch(purpose, /ei lähetetä/u);
-  }
   assert.equal(camera[1].recordAudioAndroid, false);
+  assert.equal(camera[1].microphonePermission, false);
   assert.equal(app.ios.buildNumber, "29");
   assert.equal(app.android.versionCode, 7);
-  assert.equal(
-    JSON.parse(read("mobile/app/locales/fi.json")).ios.NSCameraUsageDescription,
-    camera[1].cameraPermission,
-  );
-  assert.match(
-    JSON.parse(read("mobile/app/locales/en.json")).ios.NSCameraUsageDescription,
-    /separate approval/u,
-  );
 });
 
-test("standalone development client describes the real local product server in FI and EN", () => {
-  const app = JSON.parse(read("mobile/app/app.json")).expo;
-  const fi = JSON.parse(read("mobile/app/locales/fi.json")).ios;
-  const en = JSON.parse(read("mobile/app/locales/en.json")).ios;
-  assert.equal(app.ios.infoPlist.NSLocalNetworkUsageDescription, fi.NSLocalNetworkUsageDescription);
-  assert.match(fi.NSLocalNetworkUsageDescription, /tuotehakuun Macin palvelimelta/u);
-  assert.match(en.NSLocalNetworkUsageDescription, /look up products.*server on your Mac/u);
-  for (const purpose of [fi.NSLocalNetworkUsageDescription, en.NSLocalNetworkUsageDescription])
-    assert.doesNotMatch(purpose, /Dev Launcher|discover/u);
+test("generated iOS FI/EN prompts distinguish on-device recognition from development LAN access", () => {
+  execFileSync(
+    process.execPath,
+    [fileURLToPath(new URL("../qa/check-expo-release-config.mjs", import.meta.url))],
+    { timeout: 65_000 },
+  );
 });
 
 test("server startup and public exports cannot enable the removed paid implementation", () => {

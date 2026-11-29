@@ -3,12 +3,13 @@ import {
   type ObservedField,
   type PackagingComponentObservation,
 } from "@kierratysappi/domain";
-import { MATERIAL_RULES, PALPA_RULE } from "./rules";
+import { HAZARDOUS_PACKAGING_RULE, MATERIAL_RULES, PALPA_RULE } from "./rules";
 import {
   SortingRequestSchema,
   SortingResultSchema,
   type SortingRequest,
   type SortingResult,
+  type SortingRuleReference,
 } from "./types";
 
 const depositCandidateShapes = new Set(["bottle", "can"]);
@@ -22,13 +23,14 @@ function safeUnknown(
   reason: Extract<SortingResult, { status: "unknown" }>["reason"],
   nextAction: { fi: string; en: string },
   decisiveFields: string[],
+  sources: SortingRuleReference[] = [],
 ): SortingResult {
   return SortingResultSchema.parse({
     status: "unknown",
     componentId: component.id,
     reason,
     nextAction,
-    sources: [],
+    sources,
     confidence: unknownConfidence(nextAction.en),
     trace: {
       evaluatedBranches: ["packaging", "hazard", "deposit", "material"],
@@ -77,19 +79,27 @@ export function sortPackagingComponent(input: SortingRequest): SortingResult {
         en: "Take the package to the local hazardous-waste reception point. Do not put it in ordinary packaging collection.",
       },
       ["conditions.hazardousResidue", "conditions.pressurized"],
+      isRuleEffective(HAZARDOUS_PACKAGING_RULE, context.evaluatedAt)
+        ? [HAZARDOUS_PACKAGING_RULE]
+        : [],
     );
   }
 
   const shape = component.shape;
   const depositStatus = component.depositReturnStatus;
   const couldHaveDeposit = shape !== undefined && depositCandidateShapes.has(shape.value);
+  const confirmedDeposit =
+    depositStatus &&
+    ["manufacturer", "verified", "user_confirmed"].includes(
+      depositStatus.provenance.verificationStatus,
+    );
 
-  if (depositStatus?.value === "yes") {
+  if (couldHaveDeposit && confirmedDeposit && depositStatus?.value === "yes") {
     if (!isRuleEffective(PALPA_RULE, context.evaluatedAt)) {
       return noEffectiveRule(component);
     }
     const confidence = assessObservedFields(
-      [packaging, depositStatus],
+      [packaging, shape, depositStatus],
       ["Destination depends on verified packaging and deposit observations."],
     );
 
@@ -114,16 +124,21 @@ export function sortPackagingComponent(input: SortingRequest): SortingResult {
       trace: {
         evaluatedBranches: ["packaging", "hazard", "deposit"],
         matchedBranch: "deposit=yes",
-        decisiveFields: ["packagingStatus", "depositReturnStatus"],
+        decisiveFields: ["packagingStatus", "shape", "depositReturnStatus"],
       },
     });
   }
 
-  if (couldHaveDeposit && (depositStatus === undefined || depositStatus.value === "unknown")) {
+  if (
+    (couldHaveDeposit && (!confirmedDeposit || depositStatus?.value === "unknown")) ||
+    ((!shape || shape.value === "unknown" || shape.value === "other") &&
+      depositStatus?.value === "yes")
+  ) {
     if (!isRuleEffective(PALPA_RULE, context.evaluatedAt)) {
       return noEffectiveRule(component);
     }
-    const fields: ObservedField<unknown>[] = [packaging, shape];
+    const fields: ObservedField<unknown>[] = [packaging];
+    if (shape) fields.push(shape);
     const alternativeMaterialDestination = materialDestination(component.materialFamily?.value);
     if (depositStatus) {
       fields.push(depositStatus);

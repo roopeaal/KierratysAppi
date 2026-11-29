@@ -15,22 +15,22 @@ Valmistele Python ja maksuton SigLIP2-malli kerran PowerShellissä:
 ```powershell
 py -3.12 -m venv work\siglip-server-venv
 .\work\siglip-server-venv\Scripts\python.exe -m pip install -r backend/data-providers/python/requirements.txt
-pnpm vision:prepare work/network-model
+pnpm vision:prepare work/network-model-v3
 pnpm dev:web:recognition
 ```
 
 Avaa http://localhost:8097. Käynnistin avaa sekä selaimen kehityspalvelimen että
 tunnistuspalvelimen. Pidä pääte käynnissä; Ctrl-C pysäyttää ne.
-Mallin valmistelu tarkistaa tiedostojen tiivisteet eikä korvaa olemassa olevaa
-kansiota. Älä poista tarkistuksia, jos vanha asennus ei vastaa mallia.
-Mallin lataus tarvitsee internetin; itse tunnistus tapahtuu omalla koneella.
+Valmistelun voi ajaa uudelleen: se tarkistaa mallin ja lisenssit ja täydentää
+puuttuvat tiedostot. Poikkeavaa tiedostoa ei korvata. Malli tulee repon mukana;
+ensiasennuksen riippuvuudet tarvitsevat verkon, itse tunnistus ei.
 
 ## Selain: Mac
 
 ```sh
 python3.12 -m venv work/siglip-server-venv
 work/siglip-server-venv/bin/python -m pip install -r backend/data-providers/python/requirements.txt
-pnpm vision:prepare work/network-model
+pnpm vision:prepare work/network-model-v3
 pnpm dev:web:recognition
 ```
 
@@ -42,7 +42,7 @@ Expo Go; Expo Go voidaan avata erikseen Android-emulaattorissa.
 
 Tee kerran tämän sivun Windows- tai Mac-asennus. Käynnistä sitten
 `pnpm dev:web:recognition`, pidä pääte auki ja avaa
-[localhost:8097](http://localhost:8097). Mallin lataaminen tarvitsee netin;
+[localhost:8097](http://localhost:8097). Ensiasennus tarvitsee netin;
 kuvatunnistus pyörii esittelykoneella eikä vaadi maksullista palvelua.
 
 1. **Tunnista → Syötä koodi käsin → `6415600502078`.** Coca-Cola Zero Sugar
@@ -53,6 +53,9 @@ kuvatunnistus pyörii esittelykoneella eikä vaadi maksullista palvelua.
    riisipuuro) näyttää muoviosat ja kartonkiosan erikseen ilman verkkohakua.
    Yhteisötiedon esimerkki: `3046920029759`. Sovellus kertoo tiedon olevan
    varmentamatonta ennen osakohtaisia ohjeita.
+   `6408430310708` (Oivariini Herkku 500 g) näyttää rasian, kannen ja
+   alumiinifolion erillisinä osina. Sama ohje: Koti → hae Oivariini Herkku →
+   valitse pakkauksen koodia vastaava tulos.
 2. **Tunnista → Tunnista tuote tekoälyllä.** Käytä
    [lusikan testikuvaa](../mobile/app/modules/local-vision/android/src/androidTest/assets/parity/commons-2-clean.jpg).
    Hyväksy lähetys omalle koneelle, vahvista Lusikka ja valitse Metalli.
@@ -86,7 +89,7 @@ PowerShellissä:
 
 ```powershell
 $env:SIGLIP_PYTHON = (Resolve-Path work/siglip-server-venv/Scripts/python.exe).Path
-$env:SIGLIP_ASSETS = (Resolve-Path work/network-model).Path
+$env:SIGLIP_ASSETS = (Resolve-Path work/network-model-v3).Path
 pnpm dev:siglip
 ```
 
@@ -94,7 +97,7 @@ Macissa vastaavat asetukset:
 
 ```sh
 export SIGLIP_PYTHON="$PWD/work/siglip-server-venv/bin/python"
-export SIGLIP_ASSETS="$PWD/work/network-model"
+export SIGLIP_ASSETS="$PWD/work/network-model-v3"
 pnpm dev:siglip
 ```
 

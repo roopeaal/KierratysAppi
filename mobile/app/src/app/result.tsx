@@ -1,6 +1,6 @@
 import type { ProductLookupResult } from "@kierratysappi/contracts/lookup-schema";
 import type { MaterialFamily, PackagingShape } from "@kierratysappi/domain";
-import type { MessageKey } from "@kierratysappi/localization";
+import { localizedText, type MessageKey } from "@kierratysappi/localization";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -141,6 +141,13 @@ function ProductResult({
   const name = result.product.name?.value ?? result.gtin;
   const brand = result.product.brands?.value.join(", ");
   const provenance = result.product.packagingCompleteness.provenance;
+  const differentBins =
+    result.status === "resolved" &&
+    new Set(
+      result.components.flatMap(({ sorting }) =>
+        sorting.status === "resolved" ? [sorting.destination.id] : [],
+      ),
+    ).size > 1;
 
   return (
     <Screen testID="product-result-screen">
@@ -193,6 +200,19 @@ function ProductResult({
                 {t("reviewedPackagingPartial")}
               </AppText>
             )}
+          {differentBins && (
+            <View style={sharedStyles.tightStack} testID="different-part-routes">
+              <AppText variant="label">{t("separatePartRoutes")}</AppText>
+              {result.components.map(({ observation, sorting }) => (
+                <AppText key={observation.id} variant="small">
+                  {componentLabel(observation, t)}:{" "}
+                  {sorting.status === "resolved"
+                    ? localizedText(language, sorting.destination.label)
+                    : t("checkUncertainPart")}
+                </AppText>
+              ))}
+            </View>
+          )}
           {result.components.map(({ observation, sorting }, index) => (
             <Paper key={observation.id} style={styles.componentBlock}>
               <View style={sharedStyles.row}>
@@ -216,9 +236,10 @@ function ProductResult({
               />
             </Paper>
           ))}
-          {result.components.some(({ sorting }) => sorting.status !== "resolved") && (
+          {(result.product.packagingCompleteness.value !== "complete" ||
+            result.components.some(({ sorting }) => sorting.status !== "resolved")) && (
             <Button
-              label={t("manualComponentAction")}
+              label={t("sortAnotherPart")}
               variant="secondary"
               onPress={() => router.push("/component")}
               testID="result-manual-component-action"
@@ -371,8 +392,23 @@ function componentLabel(
   }
   if (observation.shape?.value === "can") return t("shapeCan");
   if (observation.shape?.value === "jar") return t("shapeJar");
-  return observation.displayName?.value ?? materialLabel(observation.materialFamily?.value, t);
+  if (observation.displayName?.value) return observation.displayName.value;
+  const shape = observation.shape?.value;
+  const key = shape && partShapeLabels[shape];
+  return key ? t(key) : materialLabel(observation.materialFamily?.value, t);
 }
+
+const partShapeLabels: Partial<Record<PackagingShape, MessageKey>> = {
+  lid: "partLid",
+  cap: "partCap",
+  wrap: "partWrapper",
+  tray: "partTray",
+  box: "partBox",
+  bag: "partBag",
+  cup: "partCup",
+  pump: "partPump",
+  tube: "partTube",
+};
 
 const styles = StyleSheet.create({
   centered: { justifyContent: "center", alignItems: "center", gap: spacing.md },

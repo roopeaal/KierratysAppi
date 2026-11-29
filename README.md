@@ -4,7 +4,16 @@ Sovellus auttaa löytämään esineelle tai pakkaukselle lajitteluohjeen. Tuotet
 voi hakea viivakoodilla, esineen nimellä tai kamerakuvasta. Käyttäjä vahvistaa
 epäselvän materiaalin; ohjeen lähde ja alue näytetään vastauksessa.
 
+**Kokeile arvioinnissa:** [käynnistys Macilla tai Windowsissa ja kolmen kohdan esittely](docs/setup.md#esittele-selaimessa).
+Kameraa tai puhelinta ei tarvita: voit valita selaimessa mukana olevan lusikkakuvan.
+Viivakoodilla `6408430310708` näet Oivariinin rasian, kannen ja folion
+erilliset ohjeet. Arviointiversiossa 913 koodille löytyy vähintään yhden osan
+ohje ilman verkkohakua; tämä ei tarkoita 913 kokonaan varmennettua pakkausta.
+Kuva puolestaan ehdottaa esinetyyppiä 21 tyypin joukosta, ei tarkkaa kauppatuotetta.
+
 ## Toiminnot
+
+Julkaisijalle: [App Storen ja Google Playn tarkistukset, kauppatekstit ja avoimet portit](mobile/store/submission.md). Kouluesittelyn toimivuus ei tarkoita, että kauppapaketti olisi hyväksytty.
 
 - Viivakoodin skannaus ja käsinsyöttö sekä esine- ja materiaalihaku.
 - Kuvantunnistuksen esine-ehdotukset ja materiaalin valinta.

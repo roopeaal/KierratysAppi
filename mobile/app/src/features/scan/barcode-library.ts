@@ -29,7 +29,7 @@ export function createBarcodeLibraryLookup(raw: unknown) {
       if (result.status === "packaging_missing")
         return {
           ...result,
-          cache: { ...result.cache, hit: true },
+          cache: { ...result.cache, hit: true, expiresAt: result.cache.storedAt },
           provider: { id: "bundled-open-food-facts", name: "Open Food Facts · offline" },
         };
       return null;

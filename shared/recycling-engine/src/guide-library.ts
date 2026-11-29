@@ -1,4 +1,30 @@
 import { z } from "zod";
+// Decode only typographic characters present in the licensed, byte-pinned snapshot.
+// This is plain text, not HTML; never decode delimiters, IDs or URLs.
+const typography = new Map(
+  Object.entries({
+    "&Auml;": "Ä",
+    "&Ouml;": "Ö",
+    "&auml;": "ä",
+    "&ouml;": "ö",
+    "&eacute;": "é",
+    "&lsquo;": "‘",
+    "&rsquo;": "’",
+    "&rdquo;": "”",
+    "&ndash;": "–",
+    "&reg;": "®",
+    "&sect;": "§",
+  }),
+);
+function guideText(text: string) {
+  return text.replace(/&[A-Za-z]{2,8};/gu, (match) => typography.get(match) ?? match);
+}
+const description = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((v) => !/(?![\n\t])[\p{Cc}\p{Cf}]/u.test(v))
+    .transform(guideText);
 const plain = z
   .string()
   .min(1)
@@ -20,15 +46,15 @@ const link = z
 export const GuideTranslationSchema = z
   .object({
     translationIncomplete: z.boolean().optional(),
-    title: plain.max(240),
-    aliases: z.array(plain.max(240)).max(100),
-    instructions: z.string().max(24000),
+    title: plain.max(240).transform(guideText),
+    aliases: z.array(plain.max(240).transform(guideText)).max(100),
+    instructions: description(24000),
     wasteTypes: z
       .array(
         z.object({
           id: z.string().max(100),
-          title: plain.max(240),
-          description: z.string().max(12000),
+          title: plain.max(240).transform(guideText),
+          description: description(12000),
           url: link.optional(),
         }),
       )
@@ -37,8 +63,8 @@ export const GuideTranslationSchema = z
       .array(
         z.object({
           id: z.string().max(100),
-          title: plain.max(240),
-          description: z.string().max(12000),
+          title: plain.max(240).transform(guideText),
+          description: description(12000),
           url: link.optional(),
           isFree: z.boolean().optional(),
         }),

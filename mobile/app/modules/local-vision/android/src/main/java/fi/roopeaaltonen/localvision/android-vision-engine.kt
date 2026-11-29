@@ -47,7 +47,7 @@ internal class AndroidVisionEngine(private val context: Context) {
     const val MODEL_BYTES=95661204L
     const val MODEL_ID="google-siglip2-base224-onnx-weight-int8-v1"
     const val PREPROCESSING="siglip2-android-bitmap-srgb-aa22-224-nchw-v1"
-    val classes=listOf("cup","spoon","fork","knife","bottle","jar","can","carton","bag","battery","phone","textile","multiple-cups","spoon-and-fork","other")
+    val classes=listOf("cup","spoon","fork","knife","bottle","jar","can","carton","bag","battery","phone","textile","multiple-cups","spoon-and-fork","other","remote","mouse","keyboard","laptop","toaster","hairdryer","television","headphones","plate")
   }
   private val current=AtomicReference<VisionJob?>(null)
   private val executor=Executors.newSingleThreadExecutor()
@@ -104,7 +104,7 @@ internal class AndroidVisionEngine(private val context: Context) {
     return JSONObject().put("schemaVersion","local-vision-readiness-v1").put("status","primary_only").put("reason","android_local").put("evidence","integrity_and_interface_only").toString()
   }
   private fun prototypes():JSONArray {
-    val bytes=asset("prototypes.json",500000,"eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21")
+    val bytes=asset("prototypes.json",500000,"71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096")
     val parsed=JSONObject(String(bytes,Charsets.UTF_8));val names=parsed.getJSONArray("classes")
     require(names.length()==classes.size && classes.indices.all {names.getString(it)==classes[it]})
     val vectors=parsed.getJSONArray("vectors");require(vectors.length()==classes.size)
@@ -147,7 +147,9 @@ internal class AndroidVisionEngine(private val context: Context) {
     }
     job.check();val norm=sqrt(vector.sumOf {it.toDouble()*it});require(norm.isFinite() && norm>0)
     val scores=JSONArray();for(i in classes.indices){var value=0.0;val p=prototypes.getJSONArray(i);for(j in 0 until 768)value+=vector[j]/norm*p.getDouble(j);require(value.isFinite());scores.put(JSONObject().put("kind",classes[i]).put("similarity",value.coerceIn(-1.0,1.0)))}
-    return JSONObject().put("schemaVersion","siglip-object-candidates-v1").put("modelId",MODEL_ID).put("modelRevision","75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2").put("preprocessing",PREPROCESSING).put("verification","unverified").put("confidence","uncalibrated").put("scope","object_form_only").put("checkedOn","2026-11-16").put("observedAt",Instant.ofEpochMilli(System.currentTimeMillis()).toString()).put("scores",scores).toString()
+    val peak=vector.maxOf { kotlin.math.abs(it.toDouble()) };require(peak.isFinite() && peak>0)
+    val visual=JSONArray();for(x in vector)visual.put(kotlin.math.floor(x.toDouble()*(127.0/peak)+0.5).toInt())
+    return JSONObject().put("schemaVersion","siglip-object-candidates-v3").put("modelId",MODEL_ID).put("modelRevision","75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2").put("preprocessing",PREPROCESSING).put("verification","unverified").put("confidence","uncalibrated").put("scope","object_form_only").put("checkedOn","2026-11-21").put("observedAt",Instant.ofEpochMilli(System.currentTimeMillis()).toString()).put("scores",scores).put("visual",visual).toString()
   }
   fun evidence(base64:String,job:VisionJob):String {
     job.check();val (bitmap,bytes)=decode(base64)

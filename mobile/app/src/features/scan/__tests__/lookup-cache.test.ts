@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GtinSchema } from "@kierratysappi/domain";
 import { normalizePublicIdentity } from "../public-identity-lookup";
 import { cacheLookup, cachedLookup } from "../lookup-cache";
@@ -23,6 +24,14 @@ const gtin = GtinSchema.parse("3017620422003"),
     );
 beforeEach(() => store.clear());
 describe("bounded local product cache", () => {
+  it("keeps offline records intact when a cache update cannot read prior data", async () => {
+    await cacheLookup(make(), "en", now);
+    vi.mocked(AsyncStorage.getItem).mockRejectedValueOnce(Error("storage busy"));
+    await expect(cacheLookup(make(), "fi", now)).rejects.toThrow("storage busy");
+    vi.mocked(AsyncStorage.getItem).mockRejectedValueOnce(Error("storage busy"));
+    expect(await cachedLookup(gtin, "en", now)).toBeNull();
+    expect(await cachedLookup(gtin, "en", now)).not.toBeNull();
+  });
   it("does not resurrect cached product data when a pre-deletion request finishes late", async () => {
     const generation = localDataGeneration();
     invalidateLocalDataWork();
@@ -45,6 +54,20 @@ describe("bounded local product cache", () => {
     await cacheLookup(make(), "en", now);
     expect(await cachedLookup(gtin, "en", now + 31 * 86400000)).toBeNull();
     expect(await cachedLookup(gtin, "en", now - 1)).toBeNull();
+  });
+  it("never extends a backend expiry when saved or reloads stale legacy entries", async () => {
+    const fresh = make();
+    if (fresh.status !== "packaging_missing") throw Error("fixture");
+    const expiresAt = now + 60_000;
+    const result = {
+      ...fresh,
+      cache: { ...fresh.cache, expiresAt: new Date(expiresAt).toISOString() },
+    };
+    await cacheLookup(result, "en", now + 10_000);
+    expect(await cachedLookup(gtin, "en", expiresAt - 1)).not.toBeNull();
+    expect(await cachedLookup(gtin, "en", expiresAt)).toBeNull();
+    await cacheLookup(result, "fi", expiresAt);
+    expect(await cachedLookup(gtin, "fi", expiresAt)).toBeNull();
   });
   it("does not persist failed lookups and ignores malformed/oversized source", async () => {
     await cacheLookup({ status: "not_found", gtin }, "en", now);

@@ -66,7 +66,7 @@ export const nearbyFi = {
   nearbyDisableAutomatic: "Poista automaattinen sijainti käytöstä",
   nearbyAutomaticTitle: "Automaattinen sijainti",
   nearbyAutomaticOn: "Käytössä",
-  nearbyAutomaticOff: "Ei käytössä. Voit ottaa sen käyttöön etusivulta.",
+  nearbyAutomaticOff: "Ei käytössä. Voit ottaa automaattisen sijainnin käyttöön tässä.",
   nearbyAutomaticBrief: "Näytä lähimmät pisteet ja alueesi lajitteluohjeet. Ei taustaseurantaa.",
   nearbyPreferenceError: "Sijaintiasetusta ei voitu tallentaa. Yritä uudelleen.",
   nearbyFind: "Etsi sijainnillani",
@@ -83,6 +83,23 @@ export const nearbyFi = {
   nearbyCaution:
     "Luettelo voi olla puutteellinen. Tarkista vastaanotettavat materiaalit, käyttöoikeus ja aukiolo ennen lähtöä. Etäisyys ei ole kulkureitti; aluekohteen sijainti voi olla sen keskipiste, ei sisäänkäynti.",
   nearbyRetrieved: "Aineisto haettu",
+  nearbyOriginEntered: "Haun lähtöpaikka · syöttämäsi osoite",
+  nearbyOriginDevice: "Haun lähtöpaikka · laitteen sijainti",
+  nearbyOriginSearchedAt: "Osoite haettu",
+  nearbyOriginLocatedAt: "Sijainti saatu",
+  nearbyOriginAddressAt: "Osoitearvio saatu",
+  nearbyOriginAddressSetting: "Automaattinen osoitearvio",
+  nearbyOriginAddressEnable: "Ota osoitearvio käyttöön",
+  nearbyOriginAddressDisable: "Poista osoitearvio käytöstä",
+  nearbyOriginAddressOff: "Ota automaattinen osoitearvio käyttöön sovelluksen asetuksissa.",
+  nearbyOriginAddressLoading: "Haetaan osoitearviota…",
+  nearbyOriginApproximateAddress: "Arvioitu osoitteesi",
+  nearbyOriginAddressDisclosure:
+    "Jos otat osoitearvion käyttöön, laitteen karttapalvelu voi vastaanottaa sijaintisi, kun näytämme lähimmät pisteet. Sovellus ei tallenna osoitetta.",
+  nearbyOriginAddressNativeOnly:
+    "Sijainnin osoitearvio on käytettävissä vain puhelinsovelluksessa.",
+  nearbyOriginAddressUnavailable: "Osoitearviota ei saatu. Pistehaku toimii ilman osoitetta.",
+  nearbyOriginAddressExpired: "Päivitä sijainti, jos haluat hakea osoitearvion.",
   nearbyUnverified: "Yhteisötieto · ei paikan päällä varmennettu",
   nearbyStale:
     "Aineisto on yli 30 päivää vanha. Tarkista pisteen ajantasaiset tiedot ennen lähtöä.",
@@ -105,14 +122,16 @@ export const nearbyFi = {
   nearbyLinkError: "Lähdelinkkiä ei voitu avata. Tarkista verkkoyhteys ja yritä uudelleen.",
   nearbySettingsHint: "Jos käytät selainta, muuta sijaintilupa selaimen sivustoasetuksissa.",
   nearbyPrivacy:
-    "Voit valita automaattisen sijainnin etusivulla tai Sijainti-välilehdellä ja poistaa sen käytöstä asetuksista. Valinta tallentuu, ei koordinaatteja: etäisyydet ja lajittelualue määritetään laitteessa. Sijaintia käytetään muistissa enintään minuutin ajan. Sijaintihaku loppuu tulokseen, peruutukseen tai aikakatkaisuun. Taustalle siirtyessä sijainti ja siitä lasketut tulokset poistetaan muistista. Sijaintia ei tallenneta historiaan eikä lähetetä KeepItGreenin palvelimelle tai analytiikkaan. OpenStreetMap-linkit välittävät vain julkisen kierrätyspisteen, eivät omaa sijaintiasi.",
+    "Voit kytkeä automaattisen sijainnin päälle ja pois asetuksissa. Sijaintiasetukset tallennetaan, mutta koordinaatteja ei tallenneta pysyvästi. Etäisyydet ja lajittelualue määritetään laitteella. Koordinaatteja säilytetään muistissa enintään minuutti; taustalle siirtyessä sijainti ja pistehaun tulokset poistuvat muistista. Sijaintia ei lisätä historiaan eikä lähetetä KeepItGreenin palvelimelle tai analytiikkaan. OpenStreetMap-linkit sisältävät vain julkisen kierrätyspisteen sijainnin.",
   nearbyLocationPlaceholder: "00110 tai Museokatu 5",
   nearbyLocationLabel: "Osoite tai postinumero Suomessa",
   nearbyLocationAction: "Hae osoitteella",
   nearbyLocationHint:
-    "Hae lähettää kirjoittamasi osoitteen tai postinumeron puhelimen karttapalvelulle. Syötä vain hakupaikka, ei nimeä tai muita henkilötietoja. Osoitetta ei tallenneta sovellukseen. Androidissa palvelu tarvitsee sijaintiluvan; GPS-sijaintia ei lueta tässä haussa.",
+    "Kirjoita katu, numero ja paikkakunta. Jos osoitetta ei löydy laitteen pisteluettelosta, haku käyttää puhelimen karttapalvelua. Myös pelkkä postinumero lähetetään karttapalvelulle. Androidissa palvelu tarvitsee sijaintiluvan. Osoitetta ei tallenneta sovellukseen.",
   nearbyLocationNativeOnly:
-    "Osoitehaku toimii iPhone- ja Android-sovelluksessa. Selaimessa voit hakea laitteen sijainnilla.",
+    "Kirjoita kierrätyspisteen koko katuosoite ja paikkakunta. Selain hakee vain mukana olevasta pisteluettelosta.",
+  nearbyLocalAddressMissing:
+    "Osoitetta ei löytynyt laitteen pisteluettelosta. Tarkista katu, numero ja paikkakunta tai hae sijainnillasi.",
   nearbyLocationInvalid: "Kirjoita osoite tai postinumero, enintään 160 merkkiä.",
   nearbyLocationAmbiguous: "Osoite vastaa useaa paikkaa. Lisää katu, numero ja paikkakunta.",
   nearbyLocationBusy:
@@ -191,7 +210,7 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyDisableAutomatic: "Turn off automatic location",
   nearbyAutomaticTitle: "Automatic location",
   nearbyAutomaticOn: "On",
-  nearbyAutomaticOff: "Off. You can turn it on from Home.",
+  nearbyAutomaticOff: "Off. You can turn automatic location on here.",
   nearbyAutomaticBrief: "See nearby points and local sorting guidance. No background tracking.",
   nearbyPreferenceError: "Couldn't save your location preference. Try again.",
   nearbyFind: "Find using my location",
@@ -208,6 +227,24 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyCaution:
     "The directory may be incomplete. Check accepted materials, access and opening hours before travelling. Distance is not a route; an area may be represented by its centre, not its entrance.",
   nearbyRetrieved: "Directory retrieved",
+  nearbyOriginEntered: "Search origin · address you entered",
+  nearbyOriginDevice: "Search origin · device location",
+  nearbyOriginSearchedAt: "Address searched",
+  nearbyOriginLocatedAt: "Location obtained",
+  nearbyOriginAddressAt: "Address estimate obtained",
+  nearbyOriginAddressSetting: "Automatic address estimate",
+  nearbyOriginAddressEnable: "Enable address estimates",
+  nearbyOriginAddressDisable: "Turn off address estimates",
+  nearbyOriginAddressOff: "Enable automatic address estimates in the app settings.",
+  nearbyOriginAddressLoading: "Looking up your address estimate…",
+  nearbyOriginApproximateAddress: "Your estimated address",
+  nearbyOriginAddressDisclosure:
+    "If you enable address estimates, your device’s map service may receive your location when we show nearby points. The app does not save the address.",
+  nearbyOriginAddressNativeOnly:
+    "An address estimate for your location is available in the phone app only.",
+  nearbyOriginAddressUnavailable:
+    "No address estimate was available. The point search works without an address.",
+  nearbyOriginAddressExpired: "Refresh your location to look up an address estimate.",
   nearbyUnverified: "Community data · not verified on site",
   nearbyStale:
     "This directory is over 30 days old. Check the point's current details before travelling.",
@@ -229,14 +266,16 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyLinkError: "The source link could not be opened. Check your connection and try again.",
   nearbySettingsHint: "In a browser, change location permission in its site settings.",
   nearbyPrivacy:
-    "You can enable automatic location from Home or Location and turn it off in Settings. Only your preference is saved: distance and sorting area are calculated on your device. The location fix is kept in memory for up to one minute. A location request ends on a result, cancellation or timeout. Sending the app to the background clears the location and derived results from memory. Your location is not stored in history or sent to KeepItGreen servers or analytics. OpenStreetMap links contain only the public collection point, not your location.",
+    "You can turn automatic location on and off in Settings. Location preferences are saved, but coordinates are not stored permanently. Distances and the sorting area are calculated on your device. Coordinates are kept in memory for up to one minute; putting the app in the background clears the fix and nearby results. Your location is not added to history or sent to KeepItGreen servers or analytics. OpenStreetMap links contain only the public collection point’s location.",
   nearbyLocationPlaceholder: "00110 or Museokatu 5",
   nearbyLocationLabel: "Address or postcode in Finland",
   nearbyLocationAction: "Search by address",
   nearbyLocationHint:
-    "Search sends the address or postcode you enter to your phone's map service. Enter only the search location, not a name or other personal details. The app does not save the address. On Android the service requires location permission; this search does not read GPS location.",
+    "Enter the street, house number and town. If the point directory has no match, your phone’s map service receives the address. Postcode-only searches also use that service. On Android it requires location permission. The app does not save the address.",
   nearbyLocationNativeOnly:
-    "Address search is available in the iPhone and Android app. In a browser, use device location instead.",
+    "Enter the collection point’s full street address and town. The browser only searches the directory on this device.",
+  nearbyLocalAddressMissing:
+    "Address not found in the on-device point directory. Check the street, house number and town, or search using your location.",
   nearbyLocationInvalid: "Enter an address or postcode, up to 160 characters.",
   nearbyLocationAmbiguous: "The address matches multiple places. Add the street, number and town.",
   nearbyLocationBusy:

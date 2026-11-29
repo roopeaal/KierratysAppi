@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   ActionRow,
   AppText,
@@ -29,10 +29,16 @@ export default function HistoryScreen() {
   const [enabled, setEnabled] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [readError, setReadError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [writeError, setWriteError] = useState(false);
+  const [pending, setPending] = useState<"clear" | "disable" | null>(null);
+  const [writing, setWriting] = useState(false);
+  const writeLock = useRef(false);
   const loadRevision = useRef(0);
 
   const refresh = useCallback(() => {
     const revision = ++loadRevision.current;
+    setLoading(true);
     setEntries([]);
     setReadError(false);
     void isHistoryEnabled()
@@ -44,10 +50,15 @@ export default function HistoryScreen() {
       })
       .catch(() => {
         if (revision === loadRevision.current) setReadError(true);
+      })
+      .finally(() => {
+        if (revision === loadRevision.current) setLoading(false);
       });
   }, []);
   useFocusEffect(
     useCallback(() => {
+      setPending(null);
+      setWriteError(false);
       refresh();
       return () => {
         loadRevision.current += 1;
@@ -55,21 +66,22 @@ export default function HistoryScreen() {
     }, [refresh]),
   );
 
-  const toggle = async () => {
-    await setHistoryEnabled(!enabled);
-    refresh();
-  };
-  const confirmClear = () => {
-    Alert.alert(t("clearHistoryConfirmTitle"), t("clearHistoryConfirmBody"), [
-      { text: t("cancel"), style: "cancel" },
-      {
-        text: t("clearHistoryConfirmAction"),
-        style: "destructive",
-        onPress: () => {
-          void clearHistory().then(refresh);
-        },
-      },
-    ]);
+  const change = async (action: "enable" | "disable" | "clear") => {
+    if (writeLock.current) return;
+    writeLock.current = true;
+    setWriting(true);
+    setWriteError(false);
+    try {
+      if (action === "clear") await clearHistory();
+      else await setHistoryEnabled(action === "enable");
+      setPending(null);
+      refresh();
+    } catch {
+      setWriteError(true);
+    } finally {
+      writeLock.current = false;
+      setWriting(false);
+    }
   };
   const openEntry = async (gtin: string) => {
     const attempt = await lookupBarcode(gtin, "history");
@@ -81,20 +93,47 @@ export default function HistoryScreen() {
       <PageHeader onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       <PageIntro
         title={t("historyTitle")}
-        body={readError ? undefined : enabled ? t("historyOn") : t("historyOff")}
+        body={readError || loading ? undefined : enabled ? t("historyOn") : t("historyOff")}
       />
       <Button
         label={enabled ? t("disableHistory") : t("enableHistory")}
         variant={enabled ? "danger" : "primary"}
-        onPress={() => void toggle()}
-        disabled={readError}
+        onPress={() => (enabled ? setPending("disable") : void change("enable"))}
+        disabled={readError || loading || writing || pending !== null}
       />
+      {pending !== null && (
+        <DocumentSection>
+          <AppText accessibilityRole="header">
+            {t(pending === "disable" ? "disableHistory" : "clearHistoryConfirmTitle")}
+          </AppText>
+          <AppText>{t("clearHistoryConfirmBody")}</AppText>
+          <Button
+            label={t("cancel")}
+            variant="secondary"
+            disabled={writing}
+            onPress={() => {
+              setPending(null);
+              setWriteError(false);
+            }}
+          />
+          <Button
+            label={t("clearHistoryConfirmAction")}
+            variant="danger"
+            disabled={writing}
+            onPress={() => void change(pending)}
+            testID="history-confirm-clear"
+          />
+        </DocumentSection>
+      )}
+      {writeError && <AppText accessibilityRole="alert">{t("historyWriteError")}</AppText>}
       <View style={styles.list}>
         {readError ? (
           <DocumentSection>
             <AppText accessibilityRole="alert">{t("historyReadError")}</AppText>
             <Button label={t("retry")} onPress={refresh} variant="secondary" />
           </DocumentSection>
+        ) : loading ? (
+          <AppText muted>{t("historyLoading")}</AppText>
         ) : entries.length === 0 ? (
           <DocumentSection>
             <AppText muted>{t("emptyHistory")}</AppText>
@@ -110,8 +149,8 @@ export default function HistoryScreen() {
           ))
         )}
       </View>
-      {entries.length > 0 && (
-        <Button label={t("clearHistory")} variant="danger" onPress={confirmClear} />
+      {entries.length > 0 && pending === null && (
+        <Button label={t("clearHistory")} variant="danger" onPress={() => setPending("clear")} />
       )}
     </Screen>
   );

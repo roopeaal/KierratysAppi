@@ -1,5 +1,5 @@
 import type { ProductDataProvider } from "@kierratysappi/data-providers";
-import type { ProviderProductResult } from "@kierratysappi/domain";
+import { type ProviderProductResult, ProviderProductResultSchema } from "@kierratysappi/domain";
 import { sortPackagingComponent } from "@kierratysappi/recycling-engine";
 import {
   ProductLookupInputSchema,
@@ -65,11 +65,18 @@ export class ProductResolutionService {
     for (const provider of this.#providers) {
       let result: ProviderProductResult;
       try {
-        result = await provider.findByGtin(request.gtin, {
-          country: request.country,
-          language: request.language,
-          ...(signal ? { signal } : {}),
-        });
+        const parsed = ProviderProductResultSchema.safeParse(
+          await provider.findByGtin(request.gtin, {
+            country: request.country,
+            language: request.language,
+            ...(signal ? { signal } : {}),
+          }),
+        );
+        if (!parsed.success) {
+          sawProviderError = true;
+          continue;
+        }
+        result = parsed.data;
       } catch {
         sawProviderError = true;
         retryable = true;
@@ -83,6 +90,14 @@ export class ProductResolutionService {
       }
 
       if (result.status === "found") {
+        const { gtin, packagingComponents } = result.product;
+        if (
+          gtin.padStart(14, "0") !== request.gtin.padStart(14, "0") ||
+          new Set(packagingComponents.map((part) => part.id)).size !== packagingComponents.length
+        ) {
+          sawProviderError = true;
+          continue;
+        }
         const record = this.#store(cacheKey, result, provider, FOUND_TTL_MS, now);
         return this.#toLookupResult(request, record, false);
       }

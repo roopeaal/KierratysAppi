@@ -2,6 +2,7 @@ import { CommunityPackagingCatalogueSchema } from "@kierratysappi/contracts/comm
 import { GtinSchema } from "@kierratysappi/domain";
 import { describe, expect, it } from "vitest";
 import data from "../../../../assets/data/fi-package-observations.json";
+import supplement from "../../../../assets/data/fi-package-observations-supplement.json";
 import { createCommunityPackagingLookup } from "../community-packaging-lookup";
 import { reviewedBarcodeLookup } from "../reviewed-barcode-packaging";
 
@@ -9,6 +10,41 @@ const at = "2026-11-25T12:00:00.000Z";
 const lookup = createCommunityPackagingLookup(data);
 
 describe("assessment offline catalogue", () => {
+  it.each(["fi", "en"] as const)("counts every added offline route in %s", (language) => {
+    const extension = createCommunityPackagingLookup(supplement);
+    const rows = CommunityPackagingCatalogueSchema.parse(supplement).records;
+    expect(rows).toHaveLength(818);
+    let resolvedParts = 0;
+    let unroutedParts = 0;
+    for (const row of rows) {
+      expect(lookup(row.gtin, language, at)).toBeNull();
+      expect(reviewedBarcodeLookup(row.gtin, language, at)).toBeNull();
+      const result = extension(row.gtin, language, at);
+      if (result?.status !== "resolved") throw Error(`missing exact code ${row.gtin}`);
+      expect(result.product.packagingCompleteness.value).toBe("partial");
+      expect(result.product.packagingCompleteness.provenance.verificationStatus).toBe("community");
+      const routed = result.components.filter((part) => part.sorting.status === "resolved");
+      expect(routed.length).toBeGreaterThan(0);
+      for (const part of routed) {
+        if (part.sorting.status !== "resolved") throw Error("unresolved counted");
+        expect(part.sorting.destination.id).not.toBe("deposit_return");
+        expect(part.sorting.rule.jurisdiction).toBe("FI");
+        expect(part.observation.materialFamily?.provenance).toMatchObject({
+          sourceUrl: row.source.url,
+          verificationStatus: "community",
+          license: { shareAlike: true },
+        });
+      }
+      resolvedParts += routed.length;
+      unroutedParts += result.components.length - routed.length;
+    }
+    expect({ resolvedParts, unroutedParts }).toEqual({ resolvedParts: 973, unroutedParts: 3 });
+    expect(extension(GtinSchema.parse("6408430310708"), language, at)).toBeNull();
+    expect(extension(GtinSchema.parse("6408430310876"), language, at)).toBeNull();
+    expect(extension(GtinSchema.parse("6408430310944"), language, at)).toBeNull();
+    expect(extension(GtinSchema.parse("6415600502078"), language, at)).toBeNull();
+  });
+
   it.each(["fi", "en"] as const)(
     "replays every exact code without any provider in %s",
     (language) => {

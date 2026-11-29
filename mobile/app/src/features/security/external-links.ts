@@ -1,5 +1,12 @@
 import { safeWebUrl } from "@kierratysappi/domain";
 import { Linking } from "react-native";
+import pages from "./publisher-pages.json";
+import { publisherPage } from "./publisher-page";
+
+export const publisherLinks = {
+  privacy: publisherPage(pages.privacy),
+  support: publisherPage(pages.support),
+};
 
 // Reviewed publishers/maps/licences used by the bundled rules and providers.
 // Adding a data source requires reviewing its destination, not accepting arbitrary HTTPS.
@@ -31,7 +38,11 @@ const reviewedHosts = new Set([
 /** The only platform openURL boundary. Never accept arbitrary native URL schemes. */
 export async function openExternalUrl(value: unknown): Promise<void> {
   const url = safeWebUrl(value);
-  if (!url || !reviewedHosts.has(new URL(url).hostname.replace(/\.$/u, "").replace(/^www\./u, "")))
+  if (
+    !url ||
+    (!Object.values(publisherLinks).includes(url) &&
+      !reviewedHosts.has(new URL(url).hostname.replace(/\.$/u, "").replace(/^www\./u, "")))
+  )
     throw new Error("unsafe_external_link");
   await Linking.openURL(url);
 }

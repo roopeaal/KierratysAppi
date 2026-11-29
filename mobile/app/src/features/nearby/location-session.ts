@@ -24,11 +24,6 @@ export async function locateOnce(
   now = Date.now,
 ): Promise<LocationFix> {
   if (signal.aborted) throw new LocationIssue("cancelled");
-  const permission = await port.requestPermission();
-  if (signal.aborted) throw new LocationIssue("cancelled");
-  if (!permission.granted) throw new LocationIssue("permission");
-  if (!(await port.servicesEnabled())) throw new LocationIssue("services");
-  if (signal.aborted) throw new LocationIssue("cancelled");
   return new Promise((resolve, reject) => {
     let settled = false;
     let subscription: { remove: () => void } | undefined;
@@ -49,8 +44,20 @@ export async function locateOnce(
       return;
     }
     void Promise.resolve()
-      .then(() => {
+      .then(async () => {
         if (settled) return undefined;
+        const permission = await port.requestPermission();
+        if (settled) return undefined;
+        if (!permission.granted) {
+          finish(undefined, "permission");
+          return undefined;
+        }
+        const enabled = await port.servicesEnabled();
+        if (settled) return undefined;
+        if (!enabled) {
+          finish(undefined, "services");
+          return undefined;
+        }
         return port.watch(
           (fix) => {
             const accuracy = fix.coords.accuracy;

@@ -34,14 +34,14 @@ jobs:
         run: node --test scripts/__tests__/build-glob.test.mjs
       - run: python -m venv work/siglip-server-venv
       - run: ./work/siglip-server-venv/Scripts/python.exe -m pip install -r backend/data-providers/python/requirements.txt
-      - run: pnpm vision:prepare work/network-model
+      - run: pnpm vision:prepare work/network-model-v3
       - name: Export iOS, Android and web JS bundles (not native app builds)
         run: pnpm --filter @kierratysappi/mobile exec expo export --platform all --output-dir ../../work/windows-platform-export --max-workers 2
       - name: Actual frozen JPEG model parity on Windows
         shell: pwsh
         run: |
           $env:SIGLIP_PYTHON = (Resolve-Path work/siglip-server-venv/Scripts/python.exe).Path
-          $env:SIGLIP_ASSETS = (Resolve-Path work/network-model).Path
+          $env:SIGLIP_ASSETS = (Resolve-Path work/network-model-v3).Path
           node scripts/verify-network-model.mjs
           if ($LASTEXITCODE -ne 0) { throw "Windows model parity failed" }
       - name: Actual Chrome file/camera/consent/model/guidance flow on Windows

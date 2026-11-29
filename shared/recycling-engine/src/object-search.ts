@@ -31,18 +31,28 @@ export const guideItems: readonly GuideItem[] = [
     "elektroniikka",
     "electronics",
   ]),
-  item("computer", "electronics", "Tietokone", "Computer", [
+  item("computer", "electronics", "Tietokone", "Computer"),
+  item("laptop", "laptop", "Kannettava tietokone", "Laptop", [
     "läppäri",
-    "kannettava tietokone",
-    "laptop",
+    "kannettava",
+    "notebook computer",
+  ]),
+  item("mouse", "mouse", "Tietokonehiiri", "Computer mouse", ["hiiri", "langaton hiiri", "mouse"]),
+  item("keyboard", "keyboard", "Näppäimistö", "Computer keyboard", [
+    "tietokoneen näppäimistö",
+    "keyboard",
   ]),
   item("charger", "electronics", "Laturi", "Charger", ["puhelimen laturi", "adapteri", "adapter"]),
-  item("toaster", "electronics", "Leivänpaahdin", "Toaster"),
+  item("toaster", "toaster", "Leivänpaahdin", "Toaster"),
   item("coffee-maker", "electronics", "Kahvinkeitin", "Coffee maker"),
-  item("hairdryer", "electronics", "Hiustenkuivain", "Hair dryer", ["fööni"]),
+  item("hairdryer", "hairdryer", "Hiustenkuivain", "Hair dryer", [
+    "fööni",
+    "hiustenkuivaaja",
+    "hairdryer",
+  ]),
   item("electric-toothbrush", "electronics", "Sähköhammasharja", "Electric toothbrush"),
-  item("television", "electronics", "Televisio", "Television", ["tv", "telkkari"]),
-  item("headphones", "electronics", "Kuulokkeet", "Headphones", ["nappikuulokkeet", "earphones"]),
+  item("television", "television", "Televisio", "Television", ["tv", "telkkari"]),
+  item("headphones", "headphones", "Kuulokkeet", "Headphones", ["nappikuulokkeet", "earphones"]),
   item("kettle", "electronics", "Vedenkeitin", "Electric kettle"),
   item("vacuum", "electronics", "Pölynimuri", "Vacuum cleaner", ["imuri"]),
   item("battery", "battery", "Paristo tai akku", "Battery", [
@@ -56,6 +66,7 @@ export const guideItems: readonly GuideItem[] = [
   item("spoon", "spoon", "Lusikka", "Spoon", ["teelusikka", "ruokalusikka"]),
   item("fork", "fork", "Haarukka", "Fork"),
   item("knife", "knife", "Veitsi", "Knife", ["ruokailuveitsi"]),
+  item("plate", "plate", "Lautanen", "Dinner plate", ["ruokalautanen", "plate"]),
   item("cup", "cup", "Muki tai kuppi", "Mug or cup", [
     "muki",
     "kuppi",

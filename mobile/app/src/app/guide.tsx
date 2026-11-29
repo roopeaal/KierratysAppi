@@ -1,5 +1,9 @@
 import { localizedText } from "@kierratysappi/localization";
-import { searchGuideItems, searchGuideLibrary } from "@kierratysappi/recycling-engine";
+import {
+  MATERIAL_RULES,
+  searchGuideItems,
+  searchGuideLibrary,
+} from "@kierratysappi/recycling-engine";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Keyboard, type ScrollView, StyleSheet, View } from "react-native";
@@ -31,6 +35,9 @@ import {
 } from "@/features/guide/search";
 import { recyclingIntent } from "@/features/overview/recording";
 import { useSortingRegion } from "@/features/region/context";
+import { useAutomaticRegion } from "@/features/region/use-automatic-region";
+import { searchBundledPackaging } from "@/features/scan/assessment-packaging";
+import { useScanSession } from "@/features/scan/session-context";
 import { openExternalUrl } from "@/features/security/external-links";
 import { useLanguage } from "@/i18n/language-context";
 import { appFontFamily } from "@/theme/fonts";
@@ -50,6 +57,7 @@ export default function GuideScreen() {
   const initialSearch = parseGuideSearchParams(route);
   const { palette } = useAppTheme();
   const { t, language } = useLanguage();
+  const { lookupBarcode } = useScanSession();
   const [query, setQuery] = useState(initialSearch.query);
   const [material, setMaterial] = useState<GuideMaterial | null>(initialSearch.material);
   const [invalid, setInvalid] = useState(initialSearch.invalid);
@@ -59,7 +67,9 @@ export default function GuideScreen() {
   const [itemChoice, setItemChoice] = useState<{ id: string; query: string }>();
   const [sourceChoice, setSourceChoice] = useState<{ id: string; query: string }>();
   const { selection: region } = useSortingRegion();
+  useAutomaticRegion();
   const itemMatches = searchGuideItems(invalid || material ? "" : query);
+  const productMatches = searchBundledPackaging(invalid || material ? "" : query, language);
   const visibleMaterials = invalid ? [] : filterGuideMaterials(query, material);
   const sourceMatches =
     guideLibrary && !invalid && !material && !itemMatches.exact && visibleMaterials.length === 0
@@ -89,17 +99,17 @@ export default function GuideScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [initialSearch.query, initialSearch.material, initialSearch.invalid]);
 
+  const visibleGuideCount =
+    sourceActive || (sourceAvailable && !region)
+      ? sourceMatches.items.length
+      : itemMatches.items.length + visibleMaterials.length;
   const resultCount = t(
-    sourceAvailable || itemMatches.items.length ? "guideItemResultCount" : "guideSearchResultCount",
-  ).replace(
-    "{count}",
-    String(
-      sourceActive
-        ? sourceMatches.items.length
-        : itemMatches.items.length ||
-            (sourceAvailable ? sourceMatches.items.length : visibleMaterials.length),
-    ),
-  );
+    productMatches.length
+      ? "bundledProductSearchCount"
+      : (sourceAvailable && (!region || sourceActive)) || itemMatches.items.length
+        ? "guideItemResultCount"
+        : "guideSearchResultCount",
+  ).replace("{count}", String(productMatches.length + visibleGuideCount));
   const resetSearch = () => {
     Keyboard.dismiss();
     setQuery("");
@@ -110,22 +120,49 @@ export default function GuideScreen() {
   const materialSections = (
     <View style={styles.grid}>
       {GUIDE.filter(([, , value]) => visibleMaterials.includes(value)).map(
-        ([title, body, value]) => (
-          <DocumentSection key={title} testID={`guide-section-${value}`}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-              <MaterialStudy material={value} size={46} />
-              <AppText variant="heading" accessibilityRole="header" style={sharedStyles.grow}>
-                {t(title)}
+        ([title, body, value]) => {
+          const rule = MATERIAL_RULES.find((candidate) => candidate.materials.includes(value));
+          if (!rule) return null;
+          return (
+            <DocumentSection key={title} testID={`guide-section-${value}`}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                <MaterialStudy material={value} size={46} />
+                <AppText variant="heading" accessibilityRole="header" style={sharedStyles.grow}>
+                  {t(title)}
+                </AppText>
+              </View>
+              <AppText>{t(body)}</AppText>
+              {rule.exceptions.map((note) => (
+                <AppText key={note.fi} variant="small">
+                  {localizedText(language, note)}
+                </AppText>
+              ))}
+              <AppText variant="small" muted>
+                {t("confidenceLabel")}: {t("generalGuideCondition")}
               </AppText>
-            </View>
-            <AppText>{t(body)}</AppText>
-            <RecyclingRecordAction
-              material={value}
-              recordId={recyclingIntent(recordingScope, value)}
-              label={t(title)}
-            />
-          </DocumentSection>
-        ),
+              <InlineLink
+                label={rule.reference.sourceName}
+                onPress={() =>
+                  void openExternalUrl(rule.reference.sourceUrl).catch(() =>
+                    announceAccessibility(t("publisherLinkFailed"), "high"),
+                  )
+                }
+              />
+              <AppText variant="small" muted>
+                {t("ruleJurisdictionLabel")}: {rule.reference.jurisdiction} · {t("checkedLabel")}:{" "}
+                {rule.reference.checkedAt}
+                {"\n"}
+                {t("ruleVersionLabel")}: {rule.reference.version} · {t("ruleVerificationLabel")}:{" "}
+                {t("verificationVerified")}
+              </AppText>
+              <RecyclingRecordAction
+                material={value}
+                recordId={recyclingIntent(recordingScope, value)}
+                label={t(title)}
+              />
+            </DocumentSection>
+          );
+        },
       )}
     </View>
   );
@@ -136,22 +173,6 @@ export default function GuideScreen() {
       >
         <AppText style={{ color: palette.amber }}>{t("depositCaution")}</AppText>
       </Paper>
-      <View style={sharedStyles.tightStack}>
-        <AppText variant="small" muted>
-          {t("ruleSourceLabel")}
-        </AppText>
-        <InlineLink
-          label="Suomen Pakkauskierrätys RINKI Oy"
-          onPress={() =>
-            void openExternalUrl("https://rinkiin.fi/lajittelu-kotona/lajitteluohjeet/").catch(
-              () => undefined,
-            )
-          }
-        />
-        <AppText variant="small" muted>
-          {t("checkedLabel")}: 2026-08-10
-        </AppText>
-      </View>
     </>
   );
   return (
@@ -255,6 +276,29 @@ export default function GuideScreen() {
           {resultCount}
         </AppText>
       </View>
+      {productMatches.length > 0 && (
+        <Paper testID="guide-product-results">
+          <AppText variant="heading" accessibilityRole="header">
+            {t("bundledProductSearchTitle")}
+          </AppText>
+          <AppText variant="small" muted>
+            {t("bundledProductSearchHint")}
+          </AppText>
+          {productMatches.map(({ gtin, name }) => (
+            <Button
+              key={gtin}
+              label={`${name} · ${gtin}`}
+              variant="secondary"
+              testID={`guide-product-${gtin}`}
+              onPress={async () => {
+                Keyboard.dismiss();
+                const attempt = await lookupBarcode(gtin, "manual", "bundled-only");
+                if (attempt.accepted) router.push("/result");
+              }}
+            />
+          ))}
+        </Paper>
+      )}
       {sourceActive && (
         <View style={sharedStyles.stack} testID="source-guide-matches">
           {sourceItem ? (
@@ -313,6 +357,7 @@ export default function GuideScreen() {
         </View>
       )}
       {visibleMaterials.length === 0 &&
+        productMatches.length === 0 &&
         itemMatches.items.length === 0 &&
         !sourceActive &&
         !(sourceAvailable && !region) && (
@@ -320,7 +365,9 @@ export default function GuideScreen() {
             <AppText accessibilityRole={invalid ? "alert" : "header"} variant="heading">
               {invalid ? t("guideSearchInvalid") : t("guideSearchEmpty")}
             </AppText>
-            <AppText>{t("itemSearchEmpty")}</AppText>
+            <AppText>
+              {t(sourceAvailable && region ? "guideOtherRegion" : "itemSearchEmpty")}
+            </AppText>
             <AppText variant="small" muted>
               {t("itemSearchScope")}
             </AppText>

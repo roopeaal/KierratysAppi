@@ -37,8 +37,13 @@ final class SiglipImageEncoder {
       let w = props[kCGImagePropertyPixelWidth as String] as? Int,
       let h = props[kCGImagePropertyPixelHeight as String] as? Int,
       w > 0, h > 0, w <= 4096, h <= 4096, w * h <= 8_000_000 else { throw SiglipInputFailure.invalidImage }
-    if let profile = props[kCGImagePropertyProfileName as String] as? String,
-      !profile.lowercased().contains("srgb") { throw SiglipInputFailure.unsupportedImage }
+    if let profile = props[kCGImagePropertyProfileName as String] as? String {
+      // ImageIO assigns this profile even to an untagged monochrome JPEG.
+      // The pinned decoder expands an actual 8-bit gray sample equally to RGB.
+      let standardGray = props[kCGImagePropertyColorModel as String] as? String == "Gray"
+        && profile == "Generic Gray Gamma 2.2 Profile"
+      if !standardGray && !profile.lowercased().contains("srgb") { throw SiglipInputFailure.unsupportedImage }
+    }
     var rgb = [UInt8](repeating: 0, count: w * h * 3)
     let ok = rgb.withUnsafeMutableBufferPointer { output in
       imageData.withUnsafeBytes { input in

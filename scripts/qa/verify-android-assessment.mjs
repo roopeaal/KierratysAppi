@@ -79,7 +79,7 @@ const model = await hashEntry("assets/siglip/vision-int8.onnx");
 assert.equal(model.sha256, "d90cf29df7a26cd39d5c8d03c0b6c13179f03e8e905659111be3cbf54552984b");
 assert.equal(model.bytes, 95661204);
 const prototypes = await hashEntry("assets/siglip/prototypes.json");
-assert.equal(prototypes.sha256, "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21");
+assert.equal(prototypes.sha256, "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096");
 for (const name of ["LICENSE-APACHE2.txt", "pillow-mit-cmu.txt"])
   assert(entries.includes(`assets/siglip/${name}`));
 const log = fs.readFileSync(path.join(run, "android-instrumentation-v4.log"), "utf8");

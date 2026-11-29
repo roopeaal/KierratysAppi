@@ -33,8 +33,8 @@ private final class SiglipQAResourceStore: @unchecked Sendable {
 enum SiglipObjectPredictor {
   static let modelId = "google-siglip2-base224-block32-v1"
   static let revision = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
-  static let prototypesSha256 = "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21"
-  static let classes = ["cup", "spoon", "fork", "knife", "bottle", "jar", "can", "carton", "bag", "battery", "phone", "textile", "multiple-cups", "spoon-and-fork", "other"]
+  static let prototypesSha256 = "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096"
+  static let classes = ["cup", "spoon", "fork", "knife", "bottle", "jar", "can", "carton", "bag", "battery", "phone", "textile", "multiple-cups", "spoon-and-fork", "other", "remote", "mouse", "keyboard", "laptop", "toaster", "hairdryer", "television", "headphones", "plate"]
   static let files = [
     "analytics/coremldata.bin": "aa98a087807dfda648a15a71b6d2ac5b3cb35aad2cd0526076a3ca5816fc05e7",
     "coremldata.bin": "26e1ec7ffa5a134e4dd3aa850d1fde5cc441a6cec11771ff4ef80f0bfdecb772",
@@ -115,10 +115,12 @@ enum SiglipObjectPredictor {
       let similarity = zip(vector, prototype).reduce(0) { $0 + $1.0 * $1.1 }
       return ["kind": kind, "similarity": min(1, max(-1, similarity))]
     }
-    let value: [String: Any] = ["schemaVersion": "siglip-object-candidates-v1", "modelId": modelId,
+    guard let peak = vector.map({ abs($0) }).max(), peak.isFinite, peak > 0 else { throw LocalVisionFailure.failed }
+    let visual = vector.map { Int(floor($0 * (127 / peak) + 0.5)) }
+    let value: [String: Any] = ["schemaVersion": "siglip-object-candidates-v3", "modelId": modelId,
       "modelRevision": revision, "preprocessing": SiglipImageEncoder.preprocessingIdentity,
       "verification": "unverified", "confidence": "uncalibrated", "scope": "object_form_only",
-      "checkedOn": "2026-11-16", "observedAt": ISO8601DateFormatter().string(from: Date()), "scores": scores]
+      "checkedOn": "2026-11-21", "observedAt": ISO8601DateFormatter().string(from: Date()), "scores": scores, "visual": visual]
     let json = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
     guard json.count <= 8192, let result = String(data: json, encoding: .utf8) else { throw LocalVisionFailure.failed }
     return result

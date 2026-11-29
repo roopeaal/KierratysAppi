@@ -7,8 +7,8 @@ import sys
 import warnings
 
 MODEL_HASH = "d90cf29df7a26cd39d5c8d03c0b6c13179f03e8e905659111be3cbf54552984b"
-PROTOTYPE_HASH = "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21"
-CLASSES = ["cup","spoon","fork","knife","bottle","jar","can","carton","bag","battery","phone","textile","multiple-cups","spoon-and-fork","other"]
+PROTOTYPE_HASH = "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096"
+CLASSES = ["cup","spoon","fork","knife","bottle","jar","can","carton","bag","battery","phone","textile","multiple-cups","spoon-and-fork","other","remote","mouse","keyboard","laptop","toaster","hairdryer","television","headphones","plate"]
 
 def main():
     import numpy as np
@@ -36,7 +36,7 @@ def main():
     tensor = np.transpose(tensor,(2,0,1))[None].copy()
     prototype = json.loads((directory/"prototypes.json").read_bytes())
     vectors = np.asarray(prototype["vectors"],dtype=np.float64)
-    if prototype["classes"] != CLASSES or vectors.shape != (15,768) or not np.isfinite(vectors).all():
+    if prototype["classes"] != CLASSES or vectors.shape != (len(CLASSES),768) or not np.isfinite(vectors).all():
         raise ValueError("prototype_shape")
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
@@ -52,7 +52,9 @@ def main():
     scores = vectors @ (value/norm)
     if not np.isfinite(scores).all() or np.max(np.abs(scores)) > 1:
         raise ValueError("scores")
-    print(json.dumps({"scores":[{"kind":k,"similarity":float(v)} for k,v in zip(CLASSES,scores,strict=True)]},allow_nan=False),flush=True)
+    # Process-local classifier input only; never part of the HTTP response.
+    visual = np.floor(value*(127/np.max(np.abs(value)))+.5).astype(int).tolist()
+    print(json.dumps({"scores":[{"kind":k,"similarity":float(v)} for k,v in zip(CLASSES,scores,strict=True)],"visual":visual},allow_nan=False),flush=True)
 
 if __name__ == "__main__":
     try:

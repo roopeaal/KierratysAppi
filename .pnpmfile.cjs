@@ -3,8 +3,8 @@
 // Manifest changes accompany the reviewed source patches in patches/. This
 // removes unused implementations, not advisories. Never change audit results.
 const migrations = new Map([
-  ["@expo/cli", "58.1.21"],
-  ["@expo/metro-config", "58.0.23"],
+  ["@expo/cli", "58.1.22"],
+  ["@expo/metro-config", "58.0.24"],
   ["vite", "8.3.5"],
   ["vitest", "4.1.12"],
   ["tinyglobby", "0.2.17"],

@@ -4,7 +4,10 @@ import path from "node:path";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { browserRecognitionRuntime } from "./lib/browser-recognition-runtime.mjs";
+import {
+  browserRecognitionRuntime,
+  warmBrowserRecognition,
+} from "./lib/browser-recognition-runtime.mjs";
 const root = fs.realpathSync(process.cwd()),
   runtime = browserRecognitionRuntime(root, process.env);
 if (!fs.existsSync(runtime.python) || !fs.existsSync(path.join(runtime.assets, "vision-int8.onnx")))
@@ -66,11 +69,12 @@ async function stop(code = 0) {
 }
 process.once("SIGINT", () => void stop());
 process.once("SIGTERM", () => void stop());
-async function ready(url) {
-  const deadline = Date.now() + 120000;
+async function ready(url, deadline = Date.now() + 120_000) {
   while (!closing && Date.now() < deadline) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(Math.min(3000, Math.max(1, deadline - Date.now()))),
+      });
       await response.body?.cancel();
       if (response.ok) return;
     } catch {
@@ -95,7 +99,9 @@ try {
       SIGLIP_WEB_ORIGINS: `${runtime.webOrigin},http://127.0.0.1:${runtime.webPort}`,
     },
   });
-  launch([expoCli, "start", "--web", "--localhost", "--port", String(runtime.webPort)], {
+  const metroArgs = [expoCli, "start", "--web", "--localhost", "--port", String(runtime.webPort)];
+  if (process.argv.includes("--test")) metroArgs.push("--max-workers", "1");
+  launch(metroArgs, {
     cwd: path.join(root, "mobile/app"),
     env: {
       ...process.env,
@@ -108,7 +114,7 @@ try {
   });
   await Promise.all([
     ready(runtime.apiOrigin + "/v1/recycling/object-image-capabilities"),
-    ready(runtime.webOrigin + "/local-photo"),
+    warmBrowserRecognition(runtime.webOrigin, ready),
   ]);
   console.log(
     `Browser recognition ready: ${runtime.webOrigin}/local-photo (Ctrl-C stops both services)`,

@@ -1,8 +1,10 @@
 import { type NativeModule, requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 import { isExpoGoHost } from "@/features/runtime/host";
+import { bundledPhotoGuideCode } from "@/features/scan/assessment-packaging";
 import { type AndroidEvidenceReader, createAndroidEvidenceRecognizer } from "./android-evidence";
 import { offlineCatalogue } from "./catalogue";
+import { supportsIosObjectSuggestions } from "./ios-object-support";
 import {
   type CameraProductResponse,
   createCameraProductRecognizer,
@@ -83,6 +85,10 @@ export const recognizeOfflineProduct = async (
   jpeg: string,
   signal: AbortSignal,
 ): Promise<CameraProductResponse> => {
+  // Older iOS still has on-device barcode/OCR. Do not dispatch a model
+  // known to be unavailable or replace the catalogue's real result with an error.
+  if (Platform.OS === "ios" && !supportsIosObjectSuggestions(Platform.Version))
+    return recognizeCataloguePhoto(jpeg, signal);
   if (Platform.OS !== "android") return recognizeIosProduct(jpeg, signal);
   const started = performance.now();
   const evidence = await recognizeAndroidEvidence(jpeg, signal);
@@ -90,7 +96,11 @@ export const recognizeOfflineProduct = async (
   const result = evidence.observation.codes.length
     ? (offlineCatalogue?.lookup(evidence.observation.codes) ?? { status: "unknown" as const })
     : { status: "unknown" as const };
-  if (result.status === "catalogue_match" || result.status === "ambiguous_barcode")
+  if (
+    result.status === "catalogue_match" ||
+    result.status === "ambiguous_barcode" ||
+    bundledPhotoGuideCode(result, "fi")
+  )
     return { status: "observed", result, androidEvidence: evidence.observation };
   const hint = await androidObjects.recognize(
     jpeg,

@@ -2,6 +2,7 @@ import {
   NetworkResultSchema,
   networkCapabilitiesPath,
   networkConsentVersion,
+  legacySuggestionMediaType,
   networkSuggestionMediaType,
   objectKinds,
   observationFromScores,
@@ -41,6 +42,34 @@ async function make(recognizer?: ObjectImageRecognizer) {
   return app;
 }
 describe("self-hosted object image API", () => {
+  it("offers a new form only to v3; v1 and v2 abstain rather than mislabel it", async () => {
+    const expanded = {
+      status: "observed" as const,
+      observation: suggestionObservationFromScores(
+        objectKinds.map((kind) => ({ kind, similarity: kind === "remote" ? 0.44 : 0.1 })),
+        "2026-11-21T12:00:00Z",
+      ),
+    };
+    const app = await make({ recognize: async () => expanded });
+    for (const accept of [
+      networkSuggestionMediaType,
+      legacySuggestionMediaType,
+      "application/json",
+    ]) {
+      const reply = await app.inject({ method: "POST", url, payload, headers: { accept } });
+      expect(reply.statusCode).toBe(200);
+      const o = reply.json().observation;
+      if (accept === networkSuggestionMediaType) expect(o.candidates[0]).toBe("remote");
+      else {
+        expect(o.focus).toBe("unknown");
+        expect(o.candidates).toEqual([]);
+        expect(o.source.checkedOn).toBe("2026-11-16");
+        expect(o.presentation).toBe(
+          accept === legacySuggestionMediaType ? "alternatives" : undefined,
+        );
+      }
+    }
+  });
   it("negotiates the expanded representation without breaking v1 clients or consent", async () => {
     const expanded = {
       status: "observed" as const,
@@ -152,7 +181,13 @@ describe("self-hosted object image API", () => {
       app = await make({ recognize });
     const response = await app.inject({ method: "POST", url, payload });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual(observed);
+    expect(response.json()).toEqual({
+      ...observed,
+      observation: {
+        ...observed.observation,
+        source: { ...observed.observation.source, checkedOn: "2026-11-16" },
+      },
+    });
     expect(response.headers["cache-control"]).toContain("no-store");
     expect(response.body).not.toContain(jpeg);
     expect(recognize.mock.calls[0]?.[1]).toBeInstanceOf(AbortSignal);

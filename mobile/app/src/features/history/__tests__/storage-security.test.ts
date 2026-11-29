@@ -23,6 +23,7 @@ import {
   addHistoryEntry,
   clearAllLocalData,
   readHistory,
+  readFeedbackDrafts,
   saveFeedbackDraft,
   setHistoryEnabled,
 } from "../storage";
@@ -39,6 +40,44 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe("untrusted local history and draft storage", () => {
+  it("does not erase unreadable history on a transient storage error", async () => {
+    storage.values.set(key, JSON.stringify([entry]));
+    storage.getItem.mockRejectedValueOnce(Error("io"));
+    await expect(readHistory()).rejects.toThrow("io");
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(await readHistory()).toEqual([entry]);
+  });
+  it("deletes usage data including legacy pending codes without deleting or rewriting language", async () => {
+    for (const [k, v] of [
+      ["@kierratysappi/language/v1", "en"],
+      ["@kierratysappi/pending-lookups/v1", "[]"],
+      ["other", "mine"],
+    ] as const)
+      storage.values.set(k, v);
+    await clearAllLocalData();
+    expect([...storage.values]).toEqual([
+      ["@kierratysappi/language/v1", "en"],
+      ["other", "mine"],
+    ]);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+  it("reopens only the chosen product's drafts, updates a category and preserves drafts on I/O failure", async () => {
+    const draft = {
+      gtin: entry.gtin,
+      category: "wrong_product",
+      note: "first",
+      createdAt: entry.scannedAt,
+    };
+    await saveFeedbackDraft(draft);
+    await saveFeedbackDraft({ ...draft, gtin: undefined });
+    await saveFeedbackDraft({ ...draft, note: "updated" });
+    storage.getItem.mockRejectedValueOnce(Error("io"));
+    await expect(saveFeedbackDraft({ ...draft, note: "lost" })).rejects.toThrow("io");
+    expect(await readFeedbackDrafts(entry.gtin)).toEqual([{ ...draft, note: "updated" }]);
+    expect(await readFeedbackDrafts(undefined)).toEqual([{ ...draft, gtin: undefined }]);
+    await clearAllLocalData();
+    expect(await readFeedbackDrafts(entry.gtin)).toEqual([]);
+  });
   it("drops malformed rows rather than casting arbitrary stored objects as entries", async () => {
     storage.values.set(
       key,

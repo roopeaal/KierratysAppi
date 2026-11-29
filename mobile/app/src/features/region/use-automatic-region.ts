@@ -5,7 +5,7 @@ import { useSortingRegion } from "./context";
 
 export function useAutomaticRegion() {
   const { enabled, foreground, read } = useForegroundLocation();
-  const { fromCoordinates, selection } = useSortingRegion();
+  const { fromCoordinates, selection, expireAutomatic } = useSortingRegion();
   const manual = selection?.method === "manual";
   useFocusEffect(
     useCallback(() => {
@@ -15,8 +15,10 @@ export function useAutomaticRegion() {
         .then(({ coords }) => {
           if (!controller.signal.aborted) fromCoordinates(coords);
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!controller.signal.aborted) expireAutomatic();
+        });
       return () => controller.abort();
-    }, [enabled, foreground, fromCoordinates, manual, read]),
+    }, [enabled, foreground, fromCoordinates, manual, read, expireAutomatic]),
   );
 }

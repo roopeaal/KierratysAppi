@@ -44,7 +44,11 @@ export default function ScannerScreen() {
   if (!permission?.granted) {
     return (
       <Screen testID="scanner-permission-screen">
-        <PageHeader onBack={() => router.back()} label={t("close")} testID="scanner-close-action" />
+        <PageHeader
+          onBack={() => (router.canGoBack() ? router.back() : router.replace("/identify"))}
+          label={t("close")}
+          testID="scanner-close-action"
+        />
         <PageIntro
           title={t("cameraPermissionTitle")}
           body={permission?.canAskAgain === false ? t("cameraDenied") : t("cameraPermissionBody")}
@@ -97,7 +101,7 @@ export default function ScannerScreen() {
       >
         <InlineLink
           label={t("close")}
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/identify"))}
           color="#FFFFFF"
           role="button"
           testID="scanner-close-action"

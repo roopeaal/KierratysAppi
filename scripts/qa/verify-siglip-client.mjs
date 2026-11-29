@@ -51,7 +51,7 @@ for (const [p, h] of Object.entries(expected.modelFiles))
   assert.equal(hash(path.join(candidate, "vision-int8-block32.mlmodelc", p)), h);
 assert.equal(
   hash(path.join(candidate, "prototypes.json")),
-  "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21",
+  "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096",
 );
 assert(
   ["model-apache2.txt", "Notices/model-apache2.txt"].some((name) => {

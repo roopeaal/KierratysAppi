@@ -10,7 +10,7 @@ import {
   overviewMaterials,
   type RecyclingEntry,
 } from "@/features/overview/model";
-import { recordableMaterial } from "@/features/overview/recording";
+import { recordableMaterial, recordingMaterialForDestination } from "@/features/overview/recording";
 import { readRecyclingSummary, recordRecycling } from "@/features/overview/storage";
 import { useLanguage } from "@/i18n/language-context";
 import { useAppTheme } from "@/theme/tokens";
@@ -51,25 +51,37 @@ export function RecycleAction({
   );
 }
 
-/** Explicit self-report only. Unknown materials require a choice, never a model guess. */
+/** Explicit self-report; a resolved destination does not require guessing a material. */
 export function RecyclingRecordAction({
   material,
+  destination,
   recordId,
   label,
 }: {
   readonly material?: OverviewMaterial;
+  readonly destination?: string;
   readonly recordId: string;
   readonly label?: string;
 }) {
-  return <RecordAction key={recordId} material={material} recordId={recordId} label={label} />;
+  return (
+    <RecordAction
+      key={recordId}
+      material={material}
+      destination={destination}
+      recordId={recordId}
+      label={label}
+    />
+  );
 }
 
 function RecordAction({
   material,
+  destination,
   recordId,
   label,
 }: {
   readonly material: OverviewMaterial | undefined;
+  readonly destination?: string;
   readonly recordId: string;
   readonly label: string | undefined;
 }) {
@@ -87,7 +99,9 @@ function RecordAction({
   const locked = useRef(false);
   const active = useRef(false);
   const pending = useRef<RecyclingEntry | undefined>(undefined);
-  const chosenMaterial = pending.current?.material ?? material ?? selectedMaterial;
+  const fixedMaterial = recordingMaterialForDestination(material, destination);
+  const chosenMaterial = pending.current?.material ?? fixedMaterial ?? selectedMaterial;
+  const destinationOnly = material === undefined ? destination : undefined;
 
   const refresh = useCallback(() => {
     const request = ++loadVersion.current;
@@ -176,7 +190,9 @@ function RecordAction({
             <View style={[sharedStyles.grow, sharedStyles.tightStack]}>
               <AppText variant="heading" style={{ color: palette.pine }}>
                 {t("recyclingAlreadySaved")}
-                {savedMaterial ? ` · ${t(materialKeys[savedMaterial])}` : ""}
+                {savedMaterial
+                  ? ` · ${(savedMaterial === "other" && destinationOnly) || t(materialKeys[savedMaterial])}`
+                  : ""}
               </AppText>
               {material && savedMaterial && savedMaterial !== material && (
                 <AppText variant="small" muted>
@@ -199,7 +215,7 @@ function RecordAction({
             {t("recyclingConfirmTitle")}
           </AppText>
           <AppText>{t("recyclingConfirmBody")}</AppText>
-          {material === undefined && !pending.current && (
+          {fixedMaterial === undefined && !pending.current && (
             <>
               <AppText variant="small" muted>
                 {t("recyclingChooseMaterialHint")}
@@ -224,7 +240,9 @@ function RecordAction({
           )}
           {chosenMaterial && (
             <AppText variant="label">
-              {t(materialKeys[chosenMaterial])} · 1 {t("overviewPartSingular")}
+              {destinationOnly && chosenMaterial === "other"
+                ? destinationOnly
+                : `${t(materialKeys[chosenMaterial])} · 1 ${t("overviewPartSingular")}`}
             </AppText>
           )}
           <Button

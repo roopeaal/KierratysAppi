@@ -1,0 +1,17 @@
+{
+  "JpegDecoderAssets/LICENSE.md": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579",
+  "JpegDecoderAssets/README.ijg": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+  "JpegDecoderAssets/TurboJPEG.xcframework/Info.plist": "916522f7a2616a50db6988e4fb3acc2745d1c2d1f8366a6c8f456ae902d76628",
+  "JpegDecoderAssets/TurboJPEG.xcframework/ios-arm64-simulator/Headers/turbojpeg.h": "ee8e591463a70bdd35ec66edf5fee562adfa9c95a3d537571fb954086940226d",
+  "JpegDecoderAssets/TurboJPEG.xcframework/ios-arm64-simulator/libturbojpeg.a": "b651026af31186f68b527fdfad21363fe9156a11a5af3ab12133ef70e474e9b1",
+  "JpegDecoderAssets/TurboJPEG.xcframework/ios-arm64/Headers/turbojpeg.h": "ee8e591463a70bdd35ec66edf5fee562adfa9c95a3d537571fb954086940226d",
+  "JpegDecoderAssets/TurboJPEG.xcframework/ios-arm64/libturbojpeg.a": "ad14feb0f3e03648f858c34fc0ba362bc630168d9ccffef82cb3c5ec013a7050",
+  "JpegDecoderAssets/include/turbojpeg.h": "ee8e591463a70bdd35ec66edf5fee562adfa9c95a3d537571fb954086940226d",
+  "ObjectVocabulary/prototypes.json": "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096",
+  "SiglipCandidateAssets/Notices/model-apache2.txt": "36b9b1e1d14b30c2d3d4630e23e532e0d48ce3209ca41f555e86dbf7bbb3498a",
+  "SiglipCandidateAssets/vision-int8-block32.mlmodelc/analytics/coremldata.bin": "aa98a087807dfda648a15a71b6d2ac5b3cb35aad2cd0526076a3ca5816fc05e7",
+  "SiglipCandidateAssets/vision-int8-block32.mlmodelc/coremldata.bin": "26e1ec7ffa5a134e4dd3aa850d1fde5cc441a6cec11771ff4ef80f0bfdecb772",
+  "SiglipCandidateAssets/vision-int8-block32.mlmodelc/metadata.json": "f913c80e9eeaef50df9bfbe5cbe3001fd574a9aac6b9a47a315b46a92790c507",
+  "SiglipCandidateAssets/vision-int8-block32.mlmodelc/model.mil": "f3a1c82f41683e05bb4117e65b25e2fd2ec618d7110449571d61469d92c51f92",
+  "SiglipCandidateAssets/vision-int8-block32.mlmodelc/weights/weight.bin": "e0490bf502e85c813dd3f640bdfcd1419f3915a5daf882da869a8bfca4525ff5"
+}

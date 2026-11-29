@@ -1,4 +1,9 @@
 export const assessmentFi = {
+  generalGuideCondition:
+    "Yleisohje valitulle pakkausmateriaalille. Yksittäistä esinettä ei ole tunnistettu.",
+  guideOtherRegion:
+    "HSY:n ohje ei koske valitsemaasi kuntaa. Tarkista esine oman jäteyhtiösi oppaasta.",
+  fontLicences: "Kirjasinten lisenssit",
   localVisionAndroidReady:
     "Paikalliset esine-ehdotukset sekä viivakoodin ja materiaalimerkinnän luku ovat käytettävissä. Kuvasta ei varmenneta tuotemerkkiä tai pakkauskokoa.",
   androidBarcodeNetworkHint:
@@ -33,6 +38,11 @@ export const assessmentFi = {
     "Tätä viivakoodia ei ole laitteen tuoteluettelossa. Yhdistä internetiin ja yritä uudelleen tai valitse pakkauksen materiaali lajitteluoppaasta.",
 };
 export const assessmentEn: Record<keyof typeof assessmentFi, string> = {
+  generalGuideCondition:
+    "General guidance for the selected packaging material. No individual item was identified.",
+  guideOtherRegion:
+    "HSY’s guidance does not apply to your selected municipality. Check your local waste operator’s guide for this item.",
+  fontLicences: "Font licences",
   localVisionAndroidReady:
     "Local object suggestions, barcode reading and material-mark reading are available. Images do not verify a brand or package size.",
   androidBarcodeNetworkHint:

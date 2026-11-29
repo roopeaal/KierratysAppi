@@ -65,10 +65,39 @@ export const ProviderUnavailableLookupSchema = z.object({
   retryable: z.boolean(),
 });
 
-export const ProductLookupResultSchema = z.discriminatedUnion("status", [
-  ResolvedLookupSchema,
-  PackagingMissingLookupSchema,
-  NotFoundLookupSchema,
-  ProviderUnavailableLookupSchema,
-]);
+export const ProductLookupResultSchema = z
+  .discriminatedUnion("status", [
+    ResolvedLookupSchema,
+    PackagingMissingLookupSchema,
+    NotFoundLookupSchema,
+    ProviderUnavailableLookupSchema,
+  ])
+  .superRefine((result, ctx) => {
+    if (result.status !== "resolved" && result.status !== "packaging_missing") return;
+    if (result.gtin.padStart(14, "0") !== result.product.gtin.padStart(14, "0"))
+      ctx.addIssue({ code: "custom", path: ["product", "gtin"], message: "Product GTIN mismatch" });
+    const observations = result.product.packagingComponents;
+    if (result.status === "packaging_missing") {
+      if (observations.length)
+        ctx.addIssue({ code: "custom", path: ["product"], message: "Unexpected packaging parts" });
+      return;
+    }
+    // Compare parsed observations (schema-normalized order), not just labels or material.
+    // A source, hazard flag or rule for another part must never be displayed as this one's.
+    const byId = new Map(observations.map((part) => [part.id, part]));
+    if (
+      byId.size !== observations.length ||
+      byId.size !== result.components.length ||
+      !result.components.every(({ observation, sorting }) => {
+        const part = byId.get(observation.id);
+        return (
+          part !== undefined &&
+          sorting.componentId === observation.id &&
+          JSON.stringify(part) === JSON.stringify(observation) &&
+          byId.delete(observation.id)
+        );
+      })
+    )
+      ctx.addIssue({ code: "custom", path: ["components"], message: "Inconsistent part guidance" });
+  });
 export type ProductLookupResult = z.infer<typeof ProductLookupResultSchema>;

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import {
+  LocalVisualKeySchema,
   type NetworkResult,
   NetworkScoreSchema,
   type NetworkSuggestionResult,
@@ -18,8 +19,10 @@ export interface ObjectImageRecognizer {
   ): Promise<NetworkResult | NetworkSuggestionResult>;
 }
 const modelHash = "d90cf29df7a26cd39d5c8d03c0b6c13179f03e8e905659111be3cbf54552984b";
-const prototypeHash = "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21";
-const WorkerOutputSchema = z.object({ scores: NetworkScoreSchema }).strict();
+const prototypeHash = "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096";
+const WorkerOutputSchema = z
+  .object({ scores: NetworkScoreSchema, visual: LocalVisualKeySchema.optional() })
+  .strict();
 function regular(file: string): void {
   if (!path.isAbsolute(file) || realpathSync(file) !== file || !lstatSync(file).isFile())
     throw Error("invalid_local_model_path");
@@ -144,7 +147,11 @@ export class SiglipObjectRecognizer implements ObjectImageRecognizer {
           const raw = WorkerOutputSchema.parse(JSON.parse(output));
           finish({
             status: "observed",
-            observation: suggestionObservationFromScores(raw.scores, new Date().toISOString()),
+            observation: suggestionObservationFromScores(
+              raw.scores,
+              new Date().toISOString(),
+              raw.visual,
+            ),
           });
         } catch {
           finish(fail("invalid_response"));

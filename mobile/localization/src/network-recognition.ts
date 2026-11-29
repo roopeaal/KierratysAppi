@@ -16,9 +16,11 @@ export const networkRecognitionFi = {
   webCameraDenied:
     "Kameraa ei saatu käyttöön. Tarkista selaimen kameralupa ja että kamera on kytketty, tai valitse kuva tiedostosta.",
   networkLegalTitle: "Valinnainen verkkotunnistus selaimessa ja Expo Gossa",
+  networkPrivacyExplanation:
+    "Voit tarkistaa kuvan ennen lähetystä. Kuva lähetetään näytettyyn tunnistuspalvelimeen vain, jos hyväksyt lähetyksen. Palvelin käsittelee kuvan muistissa eikä tallenna sitä tiedostoon.",
   networkHttpNotice: "Lähiverkon HTTP-yhteys ei ole salattu. Käytä vain luotettua verkkoa.",
   networkCaptureGuidance:
-    "Kuvaa yksi esine kokonaan hyvässä valossa. Vältä heijastuksia ja pidä kamera paikallaan.",
+    "Rajaa yksi esine läheltä niin, että se näkyy kokonaan. Jätä muut esineet kuvan ulkopuolelle.",
   networkCameraLabel: "Kuvatunnistuksen kamera",
   networkTitle: "Tunnista kuva",
   networkIntro:
@@ -58,9 +60,11 @@ export const networkRecognitionEn: Record<keyof typeof networkRecognitionFi, str
   webCameraDenied:
     "Cannot access the camera. Check the browser camera permission and that a camera is connected, or choose an image file.",
   networkLegalTitle: "Optional online recognition in the browser and Expo Go",
+  networkPrivacyExplanation:
+    "You can review the photo first. It is sent to the recognition server shown only if you confirm. The server processes the photo in memory and does not save it to a file.",
   networkHttpNotice: "The local HTTP connection is not encrypted. Use only a trusted network.",
   networkCaptureGuidance:
-    "Photograph one whole item in good light. Avoid reflections and hold the camera steady.",
+    "Fill the frame with one item, keeping the whole object in view. Leave other objects outside the frame.",
   networkCameraLabel: "Image recognition camera",
   networkTitle: "Recognize an image",
   networkIntro:

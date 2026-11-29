@@ -1,10 +1,11 @@
-import type {
-  FieldProvenance,
-  Gtin,
-  Language,
-  MaterialFamily,
-  ObservedField,
-  PackagingShape,
+import {
+  type FieldProvenance,
+  type Gtin,
+  GtinSchema,
+  type Language,
+  type MaterialFamily,
+  type ObservedField,
+  type PackagingShape,
 } from "@kierratysappi/domain";
 import { barcodeProductResult } from "./barcode-product-result";
 
@@ -40,9 +41,53 @@ const foilTrayAndLid = [
 ] as const satisfies readonly ReviewedPart[];
 
 // Only listed parts of exact Finnish consumer GTINs, not a full packaging inventory.
-// Saarioinen rows are the source-licensed OFF observations corroborated by the
+// OFF rows are the source-licensed observations corroborated by the
 // matching maker EAN pages linked in docs/data-and-licenses.md, not a site import.
 const reviewedPacks: readonly ReviewedPack[] = [
+  {
+    gtin: "6408430002016",
+    name: { fi: "Valiojogurtti mansikka 200 g", en: "Valio strawberry yoghurt 200 g" },
+    source: "off-corroborated",
+    sourceUrl: "https://world.openfoodfacts.org/product/6408430002016",
+    checkedAt: "2026-11-26T00:00:00.000Z",
+    // The package photo specifies plastic for the cup. Lid materials vary under
+    // this GTIN; do not apply the photographed lid to every pack.
+    parts: [
+      {
+        id: "reviewed-cup",
+        shape: "cup",
+        material: "plastic",
+        label: { fi: "Jogurttipikari", en: "Yoghurt cup" },
+      },
+    ],
+  },
+  {
+    gtin: "6408430310708",
+    name: { fi: "Valio Oivariini Herkku 500 g", en: "Valio Oivariini Herkku spread 500 g" },
+    source: "off-corroborated",
+    sourceUrl: "https://world.openfoodfacts.org/product/6408430310708",
+    checkedAt: "2026-11-25T00:00:00.000Z",
+    parts: [
+      {
+        id: "reviewed-tub",
+        shape: "tray",
+        material: "plastic",
+        label: { fi: "Muovirasia", en: "Plastic tub" },
+      },
+      {
+        id: "reviewed-lid",
+        shape: "lid",
+        material: "plastic",
+        label: { fi: "Muovikansi", en: "Plastic lid" },
+      },
+      {
+        id: "reviewed-foil",
+        shape: "wrap",
+        material: "metal",
+        label: { fi: "Alumiinifolio", en: "Aluminium foil" },
+      },
+    ],
+  },
   {
     gtin: "6415600502078",
     name: { fi: "Coca-Cola Zero Sugar 1,5 l", en: "Coca-Cola Zero Sugar 1.5 L" },
@@ -99,6 +144,13 @@ const reviewedPacks: readonly ReviewedPack[] = [
   },
 ];
 const records = new Map(reviewedPacks.map((row) => [row.gtin.padStart(14, "0"), row]));
+
+export function reviewedPackSearchRows(language: Language) {
+  return reviewedPacks.map((row) => ({
+    gtin: GtinSchema.parse(row.gtin),
+    name: row.name[language],
+  }));
+}
 
 export function reviewedBarcodeLookup(
   gtin: Gtin,

@@ -29,7 +29,25 @@ export function createForegroundFix(permission: PermissionCheck, acquire: ReadFi
       if (signal.aborted || current !== generation) throw new LocationIssue("cancelled");
     };
     check();
-    const granted = await permission(options.prompt === true);
+    const granted = await new Promise<boolean>((resolve, reject) => {
+      const abort = () => finish(undefined, "cancelled");
+      const timer = setTimeout(() => finish(undefined, "timeout"), 20_000);
+      function finish(value?: boolean, failure?: "cancelled" | "timeout" | "unavailable") {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", abort);
+        if (failure) reject(new LocationIssue(failure));
+        else resolve(value === true);
+      }
+      signal.addEventListener("abort", abort, { once: true });
+      try {
+        void permission(options.prompt === true).then(
+          (value) => finish(value),
+          () => finish(undefined, "unavailable"),
+        );
+      } catch {
+        finish(undefined, "unavailable");
+      }
+    });
     check();
     if (!granted) {
       clearCache();

@@ -116,7 +116,7 @@ describe("Expo Go explicit own-server transport", () => {
       observation: {
         focus: result.observation.focus,
         candidates: result.observation.candidates.slice(0, 3),
-        source: result.observation.source,
+        source: { ...result.observation.source, checkedOn: "2026-11-16" },
       },
     };
     const fetcher = vi.fn<NetworkFetch>().mockResolvedValue(Response.json(legacy));
@@ -126,7 +126,10 @@ describe("Expo Go explicit own-server transport", () => {
         true,
         signal(),
       ),
-    ).toMatchObject({ reason: "invalid_response" });
+    ).toMatchObject({
+      status: "observed",
+      observation: { presentation: "alternatives", candidates: legacy.observation.candidates },
+    });
     expect(fetcher).toHaveBeenCalledOnce();
   });
 });

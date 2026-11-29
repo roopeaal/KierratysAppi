@@ -53,15 +53,10 @@ test("local image estimates still route to explicit material checking rather tha
 
 test("local-model privacy and attribution coexist with team deletion confirmation", () => {
   const legal = screen("legal");
-  for (const key of [
-    "privacyInformation",
-    "localVisionTitle",
-    "localVisionPrivacy",
-    "localVisionModelAttribution",
-    "networkConsent",
-    "localDataDeleteError",
-  ])
+  for (const key of ["privacyInformation", "localVisionModelAttribution", "localDataDeleteError"])
     assert.ok(legal.includes(`t("${key}")`), `${key} retained`);
+  assert.match(legal, /networkPhotos \? "networkLegalTitle" : "localVisionTitle"/u);
+  assert.match(legal, /networkPhotos \? "networkPrivacyExplanation" : "localVisionPrivacy"/u);
   for (const id of [
     "privacy-delete-action",
     "privacy-delete-confirm-panel",

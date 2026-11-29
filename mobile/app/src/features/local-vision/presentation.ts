@@ -1,7 +1,22 @@
+import type { OfflineProductResult } from "@kierratysappi/domain/offline-product";
 import type { MessageKey } from "@kierratysappi/localization";
+import type { ObjectPhotoResponse } from "./object-candidates";
+import { selectableObjectCandidates } from "./object-selection";
 
 export type LocalPhotoPhase = "intro" | "camera" | "preview" | "processing" | "result";
 type CameraPermission = { granted: boolean; canAskAgain: boolean };
+
+/** A catalogue miss without product evidence is not an actionable second result. */
+export function showPhotoCatalogueResult(
+  result: OfflineProductResult,
+  objectHint?: ObjectPhotoResponse,
+): boolean {
+  return (
+    result.status !== "unknown" ||
+    !objectHint ||
+    selectableObjectCandidates(objectHint).length === 0
+  );
+}
 
 /** Keep one permission-recovery message, without hiding unrelated failures. */
 export function localPhotoPresentation(input: {

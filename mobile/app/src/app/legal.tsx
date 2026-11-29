@@ -14,23 +14,30 @@ import {
 import { announceAccessibility } from "@/features/accessibility/announcements";
 import { clearAllLocalData } from "@/features/history/storage";
 import { useForegroundLocation } from "@/features/nearby/foreground-context";
+import { networkRecognitionOrigin } from "@/features/network-recognition/config";
 import { useSortingRegion } from "@/features/region/context";
+import { isExpoGoHost } from "@/features/runtime/host";
+import { usesNetworkRecognition } from "@/features/runtime/network-mode";
 import { useScanSession } from "@/features/scan/session-context";
-import { openExternalUrl } from "@/features/security/external-links";
+import { openExternalUrl, publisherLinks } from "@/features/security/external-links";
 import { useLanguage } from "@/i18n/language-context";
+import fontNotices from "@/theme/font-notices.json";
 import { useAppTheme } from "@/theme/tokens";
 
 export default function LegalScreen() {
   const router = useRouter();
   const { palette } = useAppTheme();
-  const { t, language, setLanguage } = useLanguage();
+  const { t } = useLanguage();
+  const networkPhotos = usesNetworkRecognition(Platform.OS, isExpoGoHost());
   const { reset } = useScanSession();
   const { setEnabled } = useForegroundLocation();
   const { clear } = useSortingRegion();
   const [deleted, setDeleted] = useState(false);
+  const [showFontLicences, setShowFontLicences] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [linkFailed, setLinkFailed] = useState(false);
   const locked = useRef(false);
 
   const deleteData = async () => {
@@ -44,7 +51,6 @@ export default function LegalScreen() {
       await setEnabled(false);
       await clearAllLocalData();
 
-      setLanguage(language);
       setDeleted(true);
       setConfirming(false);
       announceAccessibility(t("localDataDeleted"), "high");
@@ -64,6 +70,21 @@ export default function LegalScreen() {
         <AppText variant="heading" accessibilityRole="header">
           {t("privacyTitle")}
         </AppText>
+        {(["privacy", "support"] as const).map((kind) => {
+          const page = publisherLinks[kind];
+          return page ? (
+            <InlineLink
+              key={kind}
+              label={t(kind === "privacy" ? "publisherPrivacy" : "publisherSupport")}
+              testID={`publisher-${kind}`}
+              onPress={() => {
+                setLinkFailed(false);
+                void openExternalUrl(page).catch(() => setLinkFailed(true));
+              }}
+            />
+          ) : null;
+        })}
+        {linkFailed && <AppText accessibilityRole="alert">{t("publisherLinkFailed")}</AppText>}
         <AppText>
           {Platform.OS === "android" ? t("androidPrivacyInformation") : t("privacyInformation")}
         </AppText>
@@ -81,19 +102,38 @@ export default function LegalScreen() {
         <AppText>{t("offlineLibraryInfo")}</AppText>
         <AppText>{t("guideSourceAttribution")}</AppText>
         <AppText>{t("nearbyPrivacy")}</AppText>
-        <AppText>{t("nearbyLocationHint")}</AppText>
-        <AppText>{t("nearbyAddressDisclosure")}</AppText>
+        {Platform.OS === "web" ? (
+          <AppText testID="privacy-address-local">{t("nearbyLocationNativeOnly")}</AppText>
+        ) : (
+          <>
+            <AppText>{t("nearbyLocationHint")}</AppText>
+            <AppText testID="privacy-address-estimate">
+              {t("nearbyOriginAddressDisclosure")}
+            </AppText>
+            <AppText>{t("nearbyAddressDisclosure")}</AppText>
+          </>
+        )}
         <AppText variant="heading" accessibilityRole="header">
-          {t("localVisionTitle")}
+          {t(networkPhotos ? "networkLegalTitle" : "localVisionTitle")}
         </AppText>
-        <AppText>{t("localVisionPrivacy")}</AppText>
+        <AppText testID="privacy-photo-processing">
+          {t(networkPhotos ? "networkPrivacyExplanation" : "localVisionPrivacy")}
+        </AppText>
+        {networkPhotos && networkRecognitionOrigin?.startsWith("http:") && (
+          <AppText>{t("networkHttpNotice")}</AppText>
+        )}
         <AppText>{t("localVisionModelAttribution")}</AppText>
         <AppText>{t("objectDecoderAttribution")}</AppText>
-        <AppText variant="heading" accessibilityRole="header">
-          {t("networkLegalTitle")}
-        </AppText>
-        <AppText>{t("networkConsent")}</AppText>
-        <AppText>{t("networkHttpNotice")}</AppText>
+        <InlineLink
+          role="button"
+          label={t("fontLicences")}
+          expanded={showFontLicences}
+          onPress={() => setShowFontLicences(!showFontLicences)}
+        />
+        {showFontLicences &&
+          Object.entries(fontNotices).map(([font, notice]) => (
+            <AppText key={font}>{notice}</AppText>
+          ))}
       </DocumentSection>
       <DocumentSection>
         <AppText variant="heading">{t("deleteLocalData")}</AppText>

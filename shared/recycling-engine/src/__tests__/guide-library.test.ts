@@ -22,6 +22,32 @@ const library = GuideLibrarySchema.parse({
   items: [{ id: "1", fi: translation, en: translation }],
 });
 describe("offline guide contract/search", () => {
+  it("decodes Finnish source text for display and search without interpreting HTML or changing source IDs", () => {
+    const fi = {
+      ...translation,
+      title: "N&auml;ytt&ouml;",
+      aliases: ["N&auml;ytt&ouml;lasi"],
+      instructions: "&Auml;l&auml; sekoita &ndash; &lt;b&gt;",
+      receivers: [{ id: "&auml;", title: "Sekaj&auml;te", description: "S&auml;ili&ouml;" }],
+    };
+    const decoded = GuideLibrarySchema.parse({
+      ...library,
+      items: [{ id: "1", fi, en: translation }],
+    });
+    const match = searchGuideLibrary(decoded, "näyttölasi");
+    expect(match.exact).toBe(true);
+    expect(match.items[0]?.fi).toMatchObject({
+      title: "Näyttö",
+      instructions: "Älä sekoita – &lt;b&gt;",
+      receivers: [{ id: "&auml;", title: "Sekajäte", description: "Säiliö" }],
+    });
+    expect(
+      GuideLibrarySchema.safeParse({
+        ...library,
+        items: [{ id: "1", fi: { ...fi, instructions: "line\u202edef" }, en: translation }],
+      }).success,
+    ).toBe(false);
+  });
   it("selects exact named source or explicit bounded partial choices, never guesses a bin", () => {
     expect(searchGuideLibrary(library, "test object")).toMatchObject({
       exact: true,

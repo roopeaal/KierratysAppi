@@ -48,6 +48,7 @@ describe("reviewed local barcode observations", () => {
   });
   it.each([
     ["6412000034840", ["plastic_packaging", "plastic_packaging", "carton_packaging"]],
+    ["6408430310708", ["plastic_packaging", "plastic_packaging", "metal_collection"]],
     ["6412000030149", ["metal_collection", "carton_packaging"]],
     ["6412000030507", ["metal_collection", "carton_packaging"]],
   ] as const)(

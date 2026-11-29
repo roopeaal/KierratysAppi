@@ -28,6 +28,8 @@ const roles: Record<CommunityPackageRole, readonly [string, string, PackagingSha
   "inner-lid": ["Välikansi", "Inner lid", "lid"],
   pump: ["Pumppu", "Pump", "pump"],
   tube: ["Tuubi", "Tube", "tube"],
+  packet: ["Pakkausosa", "Packet"],
+  "paper-part": ["Paperi- tai kartonkiosa", "Paper or carton part"],
 };
 
 export function createCommunityPackagingLookup(raw: unknown) {

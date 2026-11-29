@@ -34,19 +34,30 @@ test("Android ships the pinned independent model with licence, never test photog
       );
       assert.match(row.sourceUrl, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
       assert.match(row.licenceUrl, /^https:\/\/creativecommons\.org\//);
-      assert.ok(row.artist && row.changes && row.scores.length === 15);
+      assert.ok(row.artist && row.changes && row.scores.length === 24);
     }
   });
   assert.equal(fs.statSync(`${dir}vision-int8.onnx`).size, 95661204);
   assert.equal(manifest.licence, "Apache-2.0");
   assert.equal(manifest.modelBytes, 95661204);
+  const index = JSON.parse(read(`${dir}prototypes.json`));
+  assert.deepEqual(
+    index.classes,
+    JSON.parse(read(`${base}src/androidTest/assets/parity/expected.json`)).classes,
+  );
+  assert.equal(index.vectors.length, 24);
+  assert.ok(index.vectors.every((v) => v.length === 768 && Math.abs(Math.hypot(...v) - 1) < 1e-5));
+  assert.equal(
+    read(`${dir}prototypes.json`),
+    read("mobile/app/modules/local-vision/ios/ObjectVocabulary/prototypes.json"),
+  );
   assert.match(read(`${dir}LICENSE-APACHE2.txt`), /Apache License/);
   assert.match(read(`${dir}pillow-mit-cmu.txt`), /Permission/);
   assert.equal(
     createHash("sha256")
       .update(fs.readFileSync(`${dir}prototypes.json`))
       .digest("hex"),
-    "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21",
+    "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096",
   );
   assert.deepEqual(
     fs.readdirSync(dir).sort(),
@@ -105,6 +116,6 @@ test("Android uses bundled OCR and explicit platform registration, not Apple met
   assert.match(read("mobile/app/src/app/legal.tsx"), /t\("androidPrivacyInformation"\)/);
   assert.match(
     read("mobile/app/src/app/local-photo.tsx"),
-    /mode === "material" \|\| androidEvidence\.codes\.length > 0/,
+    /mode === "material" \|\|\s+\(androidEvidence\.codes\.length > 0 &&[\s\S]+?bundledPhotoGuideCode\(productResult, language\)/u,
   );
 });

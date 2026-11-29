@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 const openURL = vi.hoisted(() => vi.fn(async (_url: string) => undefined));
 vi.mock("react-native", () => ({ Linking: { openURL } }));
+vi.mock("./publisher-pages.json", () => ({
+  default: { privacy: "https://www.hel.fi/fi/tietosuoja", support: null },
+}));
 
 import { openExternalUrl } from "./external-links";
 
@@ -22,5 +25,12 @@ describe("platform link boundary", () => {
   it("opens an actual HTTPS source using the platform browser", async () => {
     await openExternalUrl("https://www.hsy.fi/jatteet/");
     expect(openURL).toHaveBeenCalledWith("https://www.hsy.fi/jatteet/");
+  });
+  it("allows the configured publisher page only, not an arbitrary path on that host", async () => {
+    await expect(openExternalUrl("https://www.hel.fi/other")).rejects.toThrow(
+      "unsafe_external_link",
+    );
+    await openExternalUrl("https://www.hel.fi/fi/tietosuoja");
+    expect(openURL).toHaveBeenCalledWith("https://www.hel.fi/fi/tietosuoja");
   });
 });

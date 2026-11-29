@@ -1,10 +1,12 @@
 export const localVisionFi = {
+  localVisionCodesOnlyIntro:
+    "Voit lukea pakkauksen viivakoodin tai materiaalimerkinnän. Esineen tunnistaminen pelkän kuvan perusteella vaatii iOS 18:n tai iPadOS 18:n tai uudemman.",
   offlineProductLocal: "Paikallinen tuoteluettelo",
   offlineProductFound: "Koodia vastaava tuotetieto",
   offlineProductSuggestion: "Mahdollinen tuote — vertaa pakkaukseen",
   offlineProductConflict: "Kuvassa on useita koodeja. Kuvaa yksi pakkaus.",
   offlineProductInvalid: "Tarkista viivakoodin numerot.",
-  offlineProductUnknown: "Tuotetta ei tunnistettu",
+  offlineProductUnknown: "Ei osumaa tuoteluettelossa",
   offlineProductCodeRead: "Kuvasta luettu koodi:",
   offlineProductCodeEntered: "Syöttämäsi koodi:",
   offlineProductMissingCode: "Tuotetta ei ole paikallisessa luettelossa. Koodi:",
@@ -92,12 +94,14 @@ export const localVisionFi = {
 };
 
 export const localVisionEn: { readonly [Key in keyof typeof localVisionFi]: string } = {
+  localVisionCodesOnlyIntro:
+    "You can read a package barcode or material marking. Identifying an object from its appearance requires iOS 18 or iPadOS 18 or later.",
   offlineProductLocal: "Local product catalogue",
   offlineProductFound: "Product record for this code",
   offlineProductSuggestion: "Possible product — compare the package",
   offlineProductConflict: "Several codes are visible. Photograph one package.",
   offlineProductInvalid: "Check the barcode digits.",
-  offlineProductUnknown: "Product not identified",
+  offlineProductUnknown: "No match in the product catalogue",
   offlineProductCodeRead: "Code read from the image:",
   offlineProductCodeEntered: "Code you entered:",
   offlineProductMissingCode: "This product is absent from the local catalogue. Code:",

@@ -12,8 +12,57 @@ it.each(["elektroniikka", "electronics"])(
 
 import { evaluateObjectSorting } from "../object-sorting";
 
-const now = "2026-11-16T20:00:00Z";
+const now = "2026-11-21T20:00:00Z";
 describe("source-backed offline item search", () => {
+  it("asks for plate material, distinguishes glass tableware from glass packaging and respects region", () => {
+    expect(searchGuideItems("dinner plate")).toMatchObject({
+      exact: true,
+      items: [{ kind: "plate" }],
+    });
+    const step = (answers: string[], region: string) =>
+      evaluateObjectSorting({ kind: "plate", evaluatedAt: now, answers, region });
+    expect(step([], "hsy")).toMatchObject({ status: "question", id: "material" });
+    expect(step(["glass"], "hsy")).toMatchObject({
+      status: "guidance",
+      sources: [{ id: "hsy.object.glass", jurisdiction: "FI-HSY" }],
+      confidence: "user_confirmed",
+    });
+    expect(step(["ceramic"], "lsjh")).toMatchObject({
+      status: "guidance",
+      sources: [{ jurisdiction: "FI-LSJH" }],
+    });
+    expect(step(["ceramic"], "unsupported").status).toBe("unknown");
+    expect(step(["other"], "hsy").status).toBe("unknown");
+  });
+  it("does not apply new electrical form guidance before its checked date", () => {
+    expect(
+      evaluateObjectSorting({ kind: "mouse", answers: [], evaluatedAt: "2026-11-20T23:59:59Z" })
+        .status,
+    ).toBe("unknown");
+  });
+  it.each([
+    ["remote", "Kaukosäädin", "Remote control"],
+    ["mouse", "Tietokonehiiri", "Computer mouse"],
+    ["keyboard", "Näppäimistö", "Computer keyboard"],
+    ["laptop", "Kannettava tietokone", "Laptop"],
+    ["toaster", "Leivänpaahdin", "Toaster"],
+    ["hairdryer", "Hiustenkuivain", "Hair dryer"],
+    ["television", "Televisio", "Television"],
+    ["headphones", "Kuulokkeet", "Headphones"],
+  ])(
+    "uses the same confirmed %s and sourced Finnish WEEE rule from either language",
+    (kind, fi, en) => {
+      for (const q of [fi, en]) {
+        expect(searchGuideItems(q)).toMatchObject({ exact: true, items: [{ kind }] });
+      }
+      expect(evaluateObjectSorting({ kind, answers: [], evaluatedAt: now })).toMatchObject({
+        status: "guidance",
+        confidence: "user_confirmed",
+        destination: { fi: expect.stringContaining("SER"), en: expect.stringContaining("WEEE") },
+        sources: [{ jurisdiction: "FI", sourceName: "SER-kierrätys", version: expect.any(String) }],
+      });
+    },
+  );
   it.each(["kaukosäädin", "KAUKOSAADIN", "remote control", "remote"])(
     "routes %s to WEEE without plastic inference",
     (q) => {

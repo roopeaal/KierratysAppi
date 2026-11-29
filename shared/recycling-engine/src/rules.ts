@@ -16,12 +16,23 @@ const RULE_VERSION = "fi-rinki-2026-08-10.1";
 
 export const PALPA_RULE: SortingRuleReference = {
   id: "fi.deposit.palpa",
-  version: "fi-palpa-2026-08-10.1",
+  version: "fi-palpa-2026-11-27.1",
   jurisdiction: "FI",
   sourceName: "Suomen Palautuspakkaus Oy (Palpa)",
   sourceUrl: "https://www.palpa.fi/for-consumers/faq/",
-  checkedAt: "2026-08-10",
+  checkedAt: "2026-11-27",
   effectiveFrom: "2026-08-10",
+  verificationStatus: "verified",
+};
+
+export const HAZARDOUS_PACKAGING_RULE: SortingRuleReference = {
+  id: "fi.packaging.hazardous-residue",
+  version: "fi-rinki-hazard-2026-11-27.1",
+  jurisdiction: "FI",
+  sourceName: "Suomen Pakkauskierrätys RINKI Oy",
+  sourceUrl: "https://rinkiin.fi/lajittelu-kotona/usein-kysyttya/",
+  checkedAt: "2026-11-27",
+  effectiveFrom: "2026-11-27",
   verificationStatus: "verified",
 };
 

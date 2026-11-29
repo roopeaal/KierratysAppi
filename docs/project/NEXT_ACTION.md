@@ -1,3 +1,3 @@
 # Next action
 
-Before any public deployment, investigate the full-history Gitleaks findings in Security run 45200890454 without reproducing secret values or relaxing the scanner.
+Run the current iOS and Android Release acceptance checklist on real devices and record the tested build, device, and results without storing personal photos or coordinates.

@@ -29,6 +29,7 @@ type RegionContext = {
   fromCoordinates: (fix: unknown) => void;
   clear: () => void;
   clearDevice: () => void;
+  expireAutomatic: () => void;
 };
 const Context = createContext<RegionContext | undefined>(undefined);
 const fallback: RegionContext = {
@@ -41,6 +42,7 @@ const fallback: RegionContext = {
   fromCoordinates: () => {},
   clear: () => {},
   clearDevice: () => {},
+  expireAutomatic: () => {},
 };
 export function SortingRegionProvider({
   children,
@@ -81,6 +83,14 @@ export function SortingRegionProvider({
   const clearDevice = useCallback(() => {
     if (!manuallySelected.current) clear();
   }, [clear]);
+  const expireAutomatic = useCallback(() => {
+    // A failed silent refresh must not leave an old municipality's rules active,
+    // nor cancel an explicit region choice that started while it was pending.
+    if (!active.current && !manuallySelected.current) {
+      setSelection(undefined);
+      setSuggestion(undefined);
+    }
+  }, []);
   useEffect(() => {
     if (permissionRevision) clearDevice();
   }, [permissionRevision, clearDevice]);
@@ -118,13 +128,13 @@ export function SortingRegionProvider({
   );
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
-      if (state === "background") clear();
+      if (state === "background") clearDevice();
     });
     return () => {
       listener.remove();
       active.current?.abort();
     };
-  }, [clear]);
+  }, [clearDevice]);
   return (
     <Context.Provider
       value={{
@@ -137,6 +147,7 @@ export function SortingRegionProvider({
         fromCoordinates,
         clear,
         clearDevice,
+        expireAutomatic,
       }}
     >
       {children}

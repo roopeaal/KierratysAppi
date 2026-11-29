@@ -31,9 +31,8 @@ export function navigationUsesTwoRows(width: number, fontScale: number): boolean
   return fontScale >= 1.5 || width < 360;
 }
 
-/** Location intent exists only for an explicit, non-selected Points press. */
 export function tabNavigation(currentPath: string, target: PrimaryTab) {
   const tab = primaryTabs.find(({ id }) => id === target);
   if (!tab || currentPath === tab.path) return null;
-  return { path: tab.path, requestLocation: target === "nearby" };
+  return { path: tab.path };
 }

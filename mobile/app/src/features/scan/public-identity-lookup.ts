@@ -130,7 +130,13 @@ export function normalizePublicIdentity(
       packagingComponents,
     },
     { id: "open-food-facts", name: "Open Food Facts" },
-    { hit: false, storedAt: now, expiresAt: now },
+    // This direct adapter owns its cache policy. Backend responses instead
+    // keep the shorter expiry explicitly supplied by the backend.
+    {
+      hit: false,
+      storedAt: now,
+      expiresAt: new Date(Date.parse(now) + 30 * 86_400_000).toISOString(),
+    },
     language,
     now,
   );

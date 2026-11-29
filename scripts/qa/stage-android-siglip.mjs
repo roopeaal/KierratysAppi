@@ -25,9 +25,9 @@ fs.mkdirSync(target, { recursive: true });
 for (const [from, name, expected] of [
   [source, "vision-int8.onnx", receipt.modelSha256],
   [
-    path.join(root, "mobile/app/modules/local-vision/ios/SiglipCandidateAssets/prototypes.json"),
+    path.join(root, "mobile/app/modules/local-vision/ios/ObjectVocabulary/prototypes.json"),
     "prototypes.json",
-    "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21",
+    "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096",
   ],
 ]) {
   assert.equal(sha(from), expected);
@@ -57,7 +57,7 @@ fs.writeFileSync(
       licence: "Apache-2.0",
       modelSha256: receipt.modelSha256,
       modelBytes: receipt.modelBytes,
-      prototypesSha256: "eea5bfda99ff71d076657b7f81372270eb1f4bea96f2539a697abc0ea441df21",
+      prototypesSha256: "71834617ee8fbc5100d9e174c1930a19918681ebbeb41d210aca50a385e45096",
       inference: "CPU-FP32-activation-weight-only-INT8-per-channel",
       quality: "four-development-input-parity-not-general-quality",
     },
@@ -67,5 +67,5 @@ fs.writeFileSync(
   { flag: "wx" },
 );
 console.log(
-  "Staged pinned Android model, unchanged prototypes and Apache2 notice; no test images.",
+  "Staged pinned Android image model, expanded text prototypes and Apache2 notice; no test images.",
 );

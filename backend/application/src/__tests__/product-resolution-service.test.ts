@@ -83,6 +83,23 @@ describe("ProductResolutionService", () => {
       missingFields: ["packagingComponents"],
     });
   });
+  it("does not cache or display a provider record for a different valid barcode", async () => {
+    const incorrect = { ...product(true), gtin: GtinSchema.parse("6415600502078") };
+    const backup = vi.fn(async () => ({ status: "found" as const, product: product(false) }));
+    const service = new ProductResolutionService({
+      providers: [
+        provider("incorrect", async () => ({ status: "found", product: incorrect })),
+        provider("backup", backup),
+      ],
+    });
+    for (let n = 0; n < 2; n++)
+      await expect(service.lookup({ gtin, country: "FI", language: "fi" })).resolves.toMatchObject({
+        status: "packaging_missing",
+        product: { gtin },
+        provider: { id: "backup" },
+      });
+    expect(backup).toHaveBeenCalledOnce();
+  });
 
   it("falls back after provider failure and does not expose the upstream error", async () => {
     const service = new ProductResolutionService({

@@ -33,6 +33,7 @@ import {
   sharedStyles,
 } from "@/components/ui";
 import { announceAccessibility } from "@/features/accessibility/announcements";
+import { supportsIosObjectSuggestions } from "@/features/local-vision/ios-object-support";
 import {
   canUseLocalPhotoCapture,
   localPhotoInitialSize,
@@ -50,13 +51,18 @@ import {
   recognizeOfflineProduct,
 } from "@/features/local-vision/native";
 import type { ObjectPhotoResponse } from "@/features/local-vision/object-candidates";
-import { type LocalPhotoPhase, localPhotoPresentation } from "@/features/local-vision/presentation";
+import {
+  type LocalPhotoPhase,
+  localPhotoPresentation,
+  showPhotoCatalogueResult,
+} from "@/features/local-vision/presentation";
 import { localReadinessMessage } from "@/features/local-vision/readiness";
 import { isLocalCaptureUri } from "@/features/local-vision/recognizer";
 import { recyclingIntent } from "@/features/overview/recording";
 import { useAutomaticRegion } from "@/features/region/use-automatic-region";
 import { isExpoGoHost } from "@/features/runtime/host";
 import { usesNetworkRecognition } from "@/features/runtime/network-mode";
+import { bundledPhotoGuideCode } from "@/features/scan/assessment-packaging";
 import { useScanSession } from "@/features/scan/session-context";
 import { useLanguage } from "@/i18n/language-context";
 
@@ -107,6 +113,7 @@ function NativeLocalPhotoScreen() {
   const permissionPrompt = useRef(false);
   const pending = useRef<AbortController | undefined>(undefined);
   const available = isLocalVisionAvailable();
+  const codesOnly = Platform.OS === "ios" && !supportsIosObjectSuggestions(Platform.Version);
   const presentation = localPhotoPresentation({ phase, available, permission, error });
   const cameraGeneration = generation.current;
 
@@ -242,12 +249,12 @@ function NativeLocalPhotoScreen() {
     void open();
   };
 
-  const lookupEnteredBarcode = async (code: string) => {
+  const lookupEnteredBarcode = async (code: string, scope?: "bundled-only") => {
     if (locked.current || busy) return;
     const ticket = generation.current;
     // Only this explicit barcode action can use the shared online fallback.
     // Camera photos/OCR remain in the separate local recognition pipeline.
-    const attempt = await lookupBarcode(code, "manual");
+    const attempt = await lookupBarcode(code, "manual", scope);
     if (ticket !== generation.current) return;
     if (attempt.accepted) {
       clear();
@@ -342,7 +349,7 @@ function NativeLocalPhotoScreen() {
           else router.replace("/identify");
         }}
       />
-      <RecognitionHeading intro={phase === "intro"} />
+      <RecognitionHeading intro={phase === "intro"} codesOnly={codesOnly} />
       <View style={sharedStyles.stack}>
         {presentation.inlineError && (
           <AppText accessibilityRole="alert" testID="local-photo-error">
@@ -468,7 +475,9 @@ function NativeLocalPhotoScreen() {
         )}
         {phase === "result" &&
           androidEvidence &&
-          (mode === "material" || androidEvidence.codes.length > 0) && (
+          (mode === "material" ||
+            (androidEvidence.codes.length > 0 &&
+              !(productResult && bundledPhotoGuideCode(productResult, language)))) && (
             <Paper testID="android-evidence-result">
               {mode === "material" && (
                 <>
@@ -599,10 +608,13 @@ function NativeLocalPhotoScreen() {
                 }}
               />
             )}
-            <OfflineProductResultView
-              result={productResult}
-              recordId={recyclingIntent(productResult, "photo")}
-            />
+            {showPhotoCatalogueResult(productResult, objectHint) && (
+              <OfflineProductResultView
+                result={productResult}
+                recordId={recyclingIntent(productResult, "photo")}
+                onBundledGuide={(gtin) => void lookupEnteredBarcode(gtin, "bundled-only")}
+              />
+            )}
             <Button
               label={t("localVisionAgain")}
               variant="secondary"

@@ -1,7 +1,12 @@
 import { parseMaterialIdentificationCode } from "@kierratysappi/domain";
 import { describe, expect, it } from "vitest";
 import { sortRecognizedMaterialCode } from "../../material-code/sorting";
-import { recordableMaterial, recordingMaterialFromAnswer, recyclingIntent } from "../recording";
+import {
+  recordableMaterial,
+  recordingMaterialForDestination,
+  recordingMaterialFromAnswer,
+  recyclingIntent,
+} from "../recording";
 
 function guidance(code: string) {
   const recognition = parseMaterialIdentificationCode(code);
@@ -17,6 +22,13 @@ function guidance(code: string) {
 }
 
 describe("recording a confirmed packaging part", () => {
+  it("logs a resolved collection without assigning a guessed material", () => {
+    expect(recordingMaterialForDestination(undefined, "Sähkölaitteiden keräys (SER)")).toBe(
+      "other",
+    );
+    expect(recordingMaterialForDestination("metal", "Metallinkeräys")).toBe("metal");
+    expect(recordingMaterialForDestination(undefined, undefined)).toBeUndefined();
+  });
   it("uses only an explicit supported material answer, never a destination or object guess", () => {
     expect(recordingMaterialFromAnswer("material", "metal")).toBe("metal");
     expect(recordingMaterialFromAnswer("material", "ceramic")).toBeUndefined();

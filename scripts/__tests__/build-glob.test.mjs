@@ -91,6 +91,13 @@ test("all eight actual tool consumers resolve the new implementation with pinned
   assert.match(vite, /if \(!config\.assetsInclude\(cleanUrl\(id\)\)/u);
 });
 
+test("the Expo CLI import migration preserves its upstream third-party licence", () => {
+  const cliDirectory = dirname(expoRequire.resolve("@expo/cli/package.json"));
+  const notice = readFileSync(join(cliDirectory, "LICENSE-third-party"), "utf8");
+  assert.match(notice, /Copyright \(c\) 2018 Drifty Co/u);
+  assert.match(notice, /Permission is hereby granted/u);
+});
+
 test("original default/dot/case/basename/windows/brace/ignore matching contract is preserved", () => {
   const fixture = JSON.parse(read("scripts/qa/glob-contract.json"));
   let row = 0;

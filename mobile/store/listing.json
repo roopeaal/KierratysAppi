@@ -1,0 +1,16 @@
+{
+  "fi": {
+    "name": "KeepItGreen – Lajitteluopas",
+    "subtitle": "Lajitteluohjeet Suomessa",
+    "shortDescription": "Hae esine, lue viivakoodi tai tarkista lähimmän keräyspisteen materiaalit.",
+    "keywords": "kierrätys,lajittelu,jäteopas,viivakoodi,pakkaus,keräyspiste,pantti",
+    "description": "Mihin tämä kuuluu? Kirjoita esineen nimi, lue pakkauksen viivakoodi tai ota esineestä kuva. Kuvatunnistus ehdottaa esinetyyppiä laitteellasi. iPhonessa ja iPadissa kuvaehdotukset edellyttävät iOS 18:aa tai iPadOS 18:aa tai uudempaa. Vanhemmilla tuetuilla versioilla voit käyttää viivakoodia tai hakea esineen nimellä. Vahvista ehdotus ja tarvittaessa materiaali, niin näet soveltuvan lajitteluohjeen ja sen lähteen. Jos tietoa ei ole, voit jatkaa käsin.\n\nPakkauksen eri osilla voi olla eri määränpää. Sovellus erottaa tarkistetut pakkaustiedot yhteisön havainnoista. Osa tuotteista löytyy ilman nettiä; muut viivakoodit haetaan verkosta. Tuotenimi ei yksin kerro pakkausmateriaalia.\n\nEtsi suomalaisia keräyspisteitä, tarkista ilmoitetut materiaalit ja merkitse lajittelukerrat omaan yhteenvetoosi. Et tarvitse tiliä. Sijaintilupa on vapaaehtoinen. Alueellisia ohjeita näytetään siellä, missä niitä on saatavilla."
+  },
+  "en": {
+    "name": "KeepItGreen – Sorting Guide",
+    "subtitle": "Recycling guidance for Finland",
+    "shortDescription": "Look up an item, scan a barcode or check what a collection point accepts.",
+    "keywords": "recycling,sorting,Finland,barcode,packaging,collection point,deposit,waste",
+    "description": "Where does it go? Enter an item name, scan a package or take a photo. On your device, image recognition suggests an item type. On iPhone and iPad, photo suggestions require iOS 18 or iPadOS 18 or later. On older supported versions, scan a barcode or search by name. Confirm the item and, when needed, its material to see the applicable sorting instructions and their source. If there is not enough information, you can continue manually.\n\nDifferent parts of a package may belong in different places. KeepItGreen distinguishes reviewed packaging records from community observations. Some products are included offline; other barcodes are looked up online. A product name alone does not identify its packaging.\n\nFind collection points in Finland, check their listed materials and record what you recycled in your own summary. No account required. Location access is optional. Regional guidance is shown where available."
+  }
+}

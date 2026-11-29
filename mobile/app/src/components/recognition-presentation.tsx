@@ -12,10 +12,21 @@ export const recognitionStyles = StyleSheet.create({
   codeInput: { minHeight: 52, borderWidth: 2, borderRadius: radius.lg, padding: 16, fontSize: 18 },
 });
 
-export function RecognitionHeading({ intro }: { readonly intro: boolean }) {
+export function RecognitionHeading({
+  intro,
+  codesOnly = false,
+}: {
+  readonly intro: boolean;
+  readonly codesOnly?: boolean;
+}) {
   const { t } = useLanguage();
   return (
-    <PageIntro title={t("networkTitle")} {...(intro ? { body: t("objectCandidateIntro") } : {})} />
+    <PageIntro
+      title={t("networkTitle")}
+      {...(intro
+        ? { body: t(codesOnly ? "localVisionCodesOnlyIntro" : "objectCandidateIntro") }
+        : {})}
+    />
   );
 }
 
@@ -225,7 +236,7 @@ export function RecognitionRecovery({
 }) {
   const router = useRouter();
   const { t } = useLanguage();
-  const navigate = (route: "/scan" | "/material-code" | "/component") => {
+  const navigate = (route: "/scan" | "/material-code" | "/component" | "/guide") => {
     beforeNavigate();
     router.push(route);
   };
@@ -245,6 +256,14 @@ export function RecognitionRecovery({
           variant="secondary"
           onPress={() => navigate("/material-code")}
           testID="local-photo-marking-action"
+        />
+      )}
+      {showBarcode && (
+        <Button
+          label={t("bundledProductSearchAction")}
+          variant="secondary"
+          onPress={() => navigate("/guide")}
+          testID="recognition-product-search"
         />
       )}
       <Button

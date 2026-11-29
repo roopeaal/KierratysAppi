@@ -14,6 +14,43 @@ describe("explicit object selection policy", () => {
       destination: { fi: "Sähkölaitteiden keräys (SER)" },
     });
   });
+  it.each([
+    "remote",
+    "mouse",
+    "keyboard",
+    "laptop",
+    "toaster",
+    "hairdryer",
+    "television",
+    "headphones",
+  ] as const)("provides sourced guidance after selection of the restored form %s", (kind) => {
+    expect(
+      evaluateObjectSorting({ kind, answers: [], evaluatedAt: "2026-11-26T10:00:00.000Z" }),
+    ).toMatchObject({
+      status: "guidance",
+      destination: { fi: "Sähkölaitteiden keräys (SER)", en: expect.stringContaining("WEEE") },
+      sources: [{ jurisdiction: "FI", version: expect.any(String), checkedAt: expect.any(String) }],
+      verification: "user_confirmed",
+      explanation: { fi: expect.any(String), en: expect.any(String) },
+    });
+  });
+  it("requires material and the correct jurisdiction for the restored plate form", () => {
+    const plate = (answers: string[], region?: "hsy" | "unsupported") =>
+      evaluateObjectSorting({
+        kind: "plate",
+        answers,
+        region,
+        evaluatedAt: "2026-11-26T10:00:00.000Z",
+      });
+    expect(plate([])).toMatchObject({ status: "question", id: "material" });
+    expect(plate(["ceramic"])).toMatchObject({ status: "question", id: "region" });
+    expect(plate(["ceramic"], "hsy")).toMatchObject({
+      status: "guidance",
+      sources: [{ jurisdiction: "FI-HSY" }],
+    });
+    expect(plate(["ceramic"], "unsupported").status).toBe("unknown");
+    expect(plate(["other"], "hsy").status).toBe("unknown");
+  });
   it.each(["hsy", "lsjh", "kiertokaari"] as const)(
     "uses the selected %s region and never needs a redundant region answer",
     (region) => {

@@ -1,23 +1,63 @@
 // Actual exported application. Synthetic API fixture is isolated to this QA only.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { isContainedPath } from "../lib/contained-path.mjs";
 
-const root = fs.realpathSync(process.cwd()),
-  run = path.resolve(root, process.argv[2]);
+const root = fs.realpathSync(process.cwd());
+const work = path.join(root, "work");
+fs.mkdirSync(work, { recursive: true });
+assert.equal(fs.realpathSync(work), work);
+const standalone = !process.argv[2];
+const run = standalone
+  ? fs.mkdtempSync(path.join(work, "assessment-browser-"))
+  : path.resolve(root, process.argv[2]);
 const barcodeOnly = process.argv.includes("--barcode-only");
-assert(run.startsWith(`${root}/work/`) && fs.realpathSync(run) === run);
+assert(isContainedPath(work, run) && fs.realpathSync(run) === run);
 const require = createRequire(import.meta.url),
-  { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH);
-const out = fs.realpathSync("mobile/app/dist");
+  { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH ?? "@playwright/test");
+const out =
+  standalone || process.argv.includes("--reuse-export")
+    ? path.join(run, "export")
+    : fs.realpathSync("mobile/app/dist");
+if (!standalone) assert.equal(fs.realpathSync(out), out);
+if (standalone) {
+  console.log(`Browser evidence: ${run}`);
+  const mobile = path.join(root, "mobile/app");
+  execFileSync(
+    process.execPath,
+    [
+      path.join(mobile, "node_modules/expo/bin/cli"),
+      "export",
+      "--max-workers",
+      "1",
+      "--platform",
+      "web",
+      "--output-dir",
+      out,
+    ],
+    {
+      cwd: mobile,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        EXPO_NO_DOTENV: "1",
+        EXPO_PUBLIC_APP_ENV: "development",
+        EXPO_PUBLIC_API_BASE_URL: "",
+        EXPO_PUBLIC_SIGLIP_BASE_URL: "http://127.0.0.1:3004",
+      },
+    },
+  );
+}
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
   let file = path.resolve(out, `.${pathname === "/" ? "/index" : pathname}`);
   if (!path.extname(file)) file += ".html";
   if (
-    !file.startsWith(`${out}/`) ||
+    !isContainedPath(out, file) ||
     !fs.existsSync(file) ||
     !fs.lstatSync(file).isFile() ||
     fs.realpathSync(file) !== file
@@ -41,7 +81,9 @@ const server = http.createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({
-  executablePath: process.env.BROWSER_EXECUTABLE_PATH,
+  ...(process.env.BROWSER_EXECUTABLE_PATH
+    ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH }
+    : { channel: "chrome" }),
   headless: true,
 });
 const evidence = [],
@@ -165,15 +207,114 @@ try {
         if (marker) await get(marker).waitFor();
         else await page.getByRole("heading").first().waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.lang), language);
+        if (route === "/legal") {
+          const licences = page.getByRole("button", {
+            name: language === "fi" ? "Kirjasinten lisenssit" : "Font licences",
+          });
+          await licences.click();
+          await page.getByText(/Copyright © 2017 IBM Corp/).waitFor();
+          assert.equal(await licences.getAttribute("aria-expanded"), "true");
+          await licences.click();
+          assert.equal(await licences.getAttribute("aria-expanded"), "false");
+        }
         await inspect(route === "/" ? "home" : route.slice(1));
       }
+      // Exercise the actual web controls; native Alert.alert is a no-op on web.
+      for (const [route, button] of [
+        ["/manual", "manual-close-action"],
+        ["/scan", "scanner-close-action"],
+      ]) {
+        await page.goto(base + route);
+        await get(button).click();
+        await get("identify-screen").waitFor();
+      }
+      await page.goto(base + "/history");
+      await page.evaluate(() => {
+        localStorage.setItem("@kierratysappi/history-enabled/v1", "true");
+        localStorage.setItem(
+          "@kierratysappi/history/v1",
+          JSON.stringify([
+            {
+              gtin: "6415600502078",
+              productName: "QA-pakkaus",
+              resultStatus: "resolved",
+              scannedAt: "2026-11-26T10:00:00Z",
+            },
+          ]),
+        );
+      });
+      await page.reload();
+      const clearHistory = page.getByRole("button", {
+        name: language === "fi" ? "Tyhjennä historia" : "Clear history",
+        exact: true,
+      });
+      await clearHistory.click();
+      await page
+        .getByRole("button", { name: language === "fi" ? "Peruuta" : "Cancel", exact: true })
+        .click();
+      await page.getByText("QA-pakkaus", { exact: true }).waitFor();
+      await clearHistory.click();
+      await get("history-confirm-clear").click();
+      await page.waitForFunction(() => localStorage.getItem("@kierratysappi/history/v1") === null);
+      await page.goto(base + "/feedback?gtin=6415600502078");
+      const category = language === "fi" ? "Väärä tuote" : "Wrong product";
+      await page.getByRole("radio", { name: category }).click();
+      await page.getByRole("textbox").fill("QA note");
+      await page
+        .getByRole("button", {
+          name: language === "fi" ? "Tallenna luonnos laitteelle" : "Save draft on device",
+        })
+        .click();
+      await page
+        .getByText(language === "fi" ? "Luonnos tallennettu" : "Draft saved", { exact: true })
+        .waitFor();
+      await page.reload();
+      await page
+        .getByRole("button", {
+          name: language === "fi" ? "Avaa aiempi luonnos" : "Open a saved draft",
+        })
+        .click();
+      await page.getByRole("button", { name: category, exact: true }).click();
+      assert.equal(await page.getByRole("textbox").inputValue(), "QA note");
+      await page.goto(base + "/nearby");
+      const beforeAddress = remoteRequests;
+      await get("nearby-location-toggle").click();
+      await get("nearby-location-input").fill("Betonitie 5, Helsinki");
+      await get("nearby-location-submit").click();
+      await get("nearby-point-0").waitFor();
+      assert.equal(await get("nearby-origin-address").innerText(), "Betonitie 5, Helsinki");
+      assert.match(
+        await get("nearby-origin-time").innerText(),
+        language === "fi" ? /Osoite haettu:.*\d/u : /Address searched:.*\d/u,
+      );
+      assert.equal(remoteRequests, beforeAddress);
+      evidence.push({
+        language,
+        colorScheme,
+        width,
+        stage: "history-cancel-delete, reopen-draft, offline-address",
+        layout: false,
+      });
       // Camera's manual entry must share the expanded barcode lookup as well.
       await page.goto(base + "/local-photo");
+      const beforeCameraLookup = remoteRequests;
       await get("offline-product-manual-input").fill("6408430030309");
       await get("offline-product-manual-submit").click();
-      await get("packaging-missing-result").waitFor();
+      await get("community-packaging-partial").waitFor();
       assert.match(await get("product-result-screen").innerText(), /Oivariini/);
+      assert.equal(await get("sorting-result-resolved").count(), 1);
+      assert.match(
+        await get("sorting-result-resolved").innerText(),
+        language === "fi" ? /Muovipakkausten keräys/ : /Plastic packaging collection/,
+      );
+      assert.equal(remoteRequests, beforeCameraLookup);
       await inspect("camera-shared-barcode");
+      // A known identity with no packaging still offers a manual recording, not a guessed bin.
+      await page.goto(base + "/local-photo");
+      await get("offline-product-manual-input").fill("0643435694897");
+      await get("offline-product-manual-submit").click();
+      await get("packaging-missing-result").waitFor();
+      assert.equal(await get("sorting-result-resolved").count(), 0);
       await recordUnknownMaterial(1);
       // A source-backed HSY query must require a matching municipality, not guess.
       await page.goto(
@@ -198,6 +339,13 @@ try {
       await inspect("hsy-offline-source");
       await recordUnknownMaterial(2);
       await page.goto(base + "/guide?material=plastic");
+      const general = get("guide-section-plastic");
+      await general.getByText(/fi-rinki-/).waitFor();
+      assert.match(
+        await general.innerText(),
+        language === "fi" ? /vaarallisen aineen/ : /hazardous residue/,
+      );
+      await general.getByRole("link", { name: /RINKI/ }).waitFor();
       await get("recycle-mark-action").click();
       assert.equal(
         await get("recycle-material-plastic").count(),
@@ -219,6 +367,13 @@ try {
       // Region intentionally transient across full relaunch; language is not.
       await get("sorting-region-manual").waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.lang), language);
+      await get("sorting-region-manual").click();
+      await get("sorting-region-input").fill("Turku");
+      await get("sorting-region-853").click();
+      await get("guide-search-empty").waitFor();
+      assert.match(await get("guide-search-count").innerText(), /\b0\b/);
+      assert.match(await get("guide-search-empty").innerText(), /HSY/);
+      assert.equal(await get("source-guide-result").count(), 0);
     }
     await page.goto(base + "/");
     await get("home-identify-action").click();
@@ -245,6 +400,8 @@ try {
     await inspect("reviewed-deposit-offline");
     for (const [code, expected] of [
       ["6412000034840", ["plastic", "plastic", "carton"]],
+      ["6408430002016", ["plastic"]],
+      ["6408430310708", ["plastic", "plastic", "metal"]],
       ["6412000030149", ["metal", "carton"]],
       ["6412000030507", ["metal", "carton"]],
     ]) {
@@ -278,12 +435,42 @@ try {
         .getByRole("link", { name: "Open Food Facts contributors" })
         .waitFor();
       assert.equal(remoteRequests, beforeReviewed, "reviewed parts resolve without a provider");
+      assert.equal(await get("different-part-routes").count(), Number(new Set(expected).size > 1));
+      if (code === "6408430310708") {
+        const summary = await get("different-part-routes").innerText();
+        for (const [part, bin] of [
+          [language === "fi" ? "Muovirasia" : "Plastic tub", labels.plastic],
+          [language === "fi" ? "Muovikansi" : "Plastic lid", labels.plastic],
+          [language === "fi" ? "Alumiinifolio" : "Aluminium foil", labels.metal],
+        ])
+          assert.ok(summary.includes(`${part}: ${bin}`));
+        await get("product-result-screen")
+          .getByText(language === "fi" ? "Alumiinifolio" : "Aluminium foil", { exact: true })
+          .waitFor();
+      }
       await inspect(`reviewed-pack-${code}`);
+      if (code === "6408430002016") {
+        await get("result-manual-component-action").click();
+        const show = page.getByRole("button", {
+          name: language === "fi" ? "Näytä ohje" : "Show guidance",
+          exact: true,
+        });
+        await show.waitFor();
+        assert.equal(await show.isEnabled(), false);
+        await page
+          .getByRole("radio", { name: language === "fi" ? "Metalli" : "Metal", exact: true })
+          .click();
+        await show.click();
+        await get("sorting-result-resolved").getByText(labels.metal, { exact: true }).waitFor();
+        assert.equal(remoteRequests, beforeReviewed, "the user's material choice stays local");
+      }
     }
     for (const [code, resolved, unknown] of [
       ["3046920029759", 2, 0],
       ["6408430342099", 2, 1],
       ["3267031070731", 0, 2],
+      ["3800500043333", 2, 0],
+      ["40891804", 1, 0],
     ]) {
       const beforeCommunity = remoteRequests;
       await page.goto(base + "/manual");
@@ -307,6 +494,34 @@ try {
       assert.equal(remoteRequests, beforeCommunity, "bundled data makes no provider request");
       await inspect(`community-pack-${code}`);
     }
+    const beforeSearch = remoteRequests;
+    await page.goto(base + "/");
+    await get("home-search-input").fill("Oivariini Herkku");
+    await get("home-search-submit").click();
+    const oivariini = get("guide-product-6408430310708");
+    await oivariini.waitFor();
+    assert.equal(await get("product-result-screen").count(), 0);
+    await inspect("product-name-selection");
+    await oivariini.click();
+    await get("reviewed-packaging-partial").waitFor();
+    assert.equal(await get("sorting-result-resolved").count(), 3);
+    await get("product-result-screen")
+      .getByText(language === "fi" ? "Alumiinifolio" : "Aluminium foil", { exact: true })
+      .waitFor();
+
+    await page.goto(base + "/local-photo");
+    await get("recognition-product-search").click();
+    await get("guide-search-input").fill("3800500043333");
+    await get("guide-product-3800500043333").click();
+    await get("community-packaging-partial").waitFor();
+    assert.equal(await get("sorting-result-resolved").count(), 2);
+    assert.equal(
+      remoteRequests,
+      beforeSearch,
+      "product search paths must not make external requests",
+    );
+    await inspect("recognition-product-guide-offline");
+
     await page.goto(base + "/manual");
     await get("manual-gtin-input").fill("2000000000008");
     await get("manual-submit-action").click();
@@ -321,6 +536,17 @@ try {
     await get("packaging-missing-result").waitFor();
     assert.match(await get("product-result-screen").innerText(), /Pavé gourmand/);
     await inspect("bundled-barcode-offline");
+    for (const [raw, label] of [
+      ["6412000030026", language === "fi" ? "Maksalaatikko" : "Liver casserole"],
+      ["6412000030576", "Lasagne"],
+    ]) {
+      await page.goto(base + "/manual");
+      await get("manual-gtin-input").fill(raw);
+      await get("manual-submit-action").click();
+      await get("packaging-missing-result").waitFor();
+      assert.ok((await get("product-result-screen").innerText()).includes(label));
+      assert.equal(await get("sorting-result-resolved").count(), 0);
+    }
     await page.goto(base + "/manual");
     fixture = "identity";
     await get("manual-gtin-input").fill("6410405196811");
@@ -384,6 +610,19 @@ try {
     await get("settings-screen").waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.lang), next);
     await page.goto(base + "/legal");
+    const addressPrivacy = get("privacy-address-local");
+    await addressPrivacy.waitFor();
+    assert.match(
+      await addressPrivacy.innerText(),
+      next === "fi"
+        ? /Selain hakee vain mukana olevasta pisteluettelosta/
+        : /only searches the directory on this device/,
+    );
+    assert.equal(await get("privacy-address-estimate").count(), 0);
+    assert.match(
+      await get("privacy-photo-processing").innerText(),
+      next === "fi" ? /vain, jos hyväksyt/ : /only if you confirm/,
+    );
     await get("privacy-delete-action").click();
     await get("privacy-delete-confirm-action").click();
     await get("privacy-delete-confirm-panel").waitFor({ state: "detached" });
@@ -398,6 +637,91 @@ try {
     await page.reload();
     await get("privacy-delete-action").waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.lang), next);
+    const remote = next === "fi" ? "Kaukosäädin" : "Remote control";
+    const collection = next === "fi" ? /SER/ : /WEEE/;
+    await page.goto(`${base}/guide?query=${encodeURIComponent(remote)}`);
+    const object = get("object-sorting-flow");
+    await object.waitFor();
+    assert.match(await object.getByTestId("object-sorting-heading").innerText(), collection);
+    assert.match(await object.getByTestId("object-sorting-source").first().innerText(), /SER/);
+    await object.getByTestId("recycle-mark-action").click();
+    const confirm = object.getByTestId("recycle-confirm-panel");
+    await confirm.waitFor();
+    assert.match(await confirm.innerText(), collection);
+    assert.equal(await confirm.getByRole("radiogroup").count(), 0);
+    await confirm.getByTestId("recycle-confirm-cancel").click();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("@kierratysappi/recycling-overview/v1")),
+      null,
+    );
+    await object.getByTestId("recycle-mark-action").click();
+    const save = confirm.getByTestId("recycle-confirm-action");
+    assert.equal(await save.isEnabled(), true);
+    await save.click();
+    await object.getByTestId("recycle-saved").waitFor();
+    const recorded = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("@kierratysappi/recycling-overview/v1") ?? "null"),
+    );
+    assert.equal(recorded.counts.other, 1);
+    assert.equal(recorded.recent.length, 1);
+    assert.equal(recorded.recent[0].label, remote);
+    await page.goto(`${base}/overview`);
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="overview-total"]')?.textContent === "1",
+    );
+    await get("overview-recent-entry").getByText(remote, { exact: true }).waitFor();
+    await context.grantPermissions(["geolocation"], { origin: base });
+    await context.setGeolocation({ latitude: 60.24, longitude: 24.92, accuracy: 20 });
+    await page.addInitScript(() => {
+      window.qaSettingsLocationReads = 0;
+      const watch = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+      navigator.geolocation.watchPosition = (...args) => {
+        window.qaSettingsLocationReads++;
+        return watch(...args);
+      };
+    });
+    await page.goto(`${base}/settings`);
+    const enableLocation = get("settings-location-on");
+    const disableLocation = get("settings-location-off");
+    await enableLocation.waitFor();
+    assert.equal(await page.evaluate(() => window.qaSettingsLocationReads), 0);
+    await enableLocation.click();
+    await disableLocation.waitFor();
+    assert.ok((await page.evaluate(() => window.qaSettingsLocationReads)) > 0);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("@kierratysappi/automatic-location/v1")),
+      "true",
+    );
+    await get("tab-nearby").click();
+    await get("nearby-point-0").waitFor();
+    assert.match(
+      await get("nearby-origin-time").innerText(),
+      next === "fi" ? /Sijainti saatu:.*\d/u : /Location obtained:.*\d/u,
+    );
+    assert.equal(await get("nearby-origin-reveal-address").count(), 0);
+    assert.equal(
+      await page.evaluate(() =>
+        Boolean(
+          document
+            .querySelector('[data-testid="nearby-search-origin"]')
+            ?.compareDocumentPosition(document.querySelector('[data-testid="nearby-find"]')) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ),
+      true,
+    );
+    await get("tab-settings").click();
+    assert.equal(await get("settings-automatic-address").count(), 0);
+    await disableLocation.click();
+    await enableLocation.waitFor();
+    await page.waitForFunction(
+      () => localStorage.getItem("@kierratysappi/automatic-location/v1") === null,
+    );
+    const beforeTabOpen = await page.evaluate(() => window.qaSettingsLocationReads);
+    await get("tab-nearby").click();
+    await get("nearby-find").waitFor();
+    assert.equal(await get("nearby-result").count(), 0);
+    assert.equal(await page.evaluate(() => window.qaSettingsLocationReads), beforeTabOpen);
     evidence.push({
       language,
       colorScheme,
