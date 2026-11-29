@@ -47,7 +47,11 @@ describe("confidence assessment", () => {
     expect(confidenceTier(0.94, ["verified", "manufacturer"])).toBe("verified");
     expect(confidenceTier(0.94, ["verified", "inferred"])).toBe("high");
   });
-
+  
+  it("does not label user-confirmed observations as independently verified", () => {
+  expect(confidenceTier(0.9, ["user_confirmed"])).toBe("high");
+  });
+  
   it("returns unknown when no decisive field exists", () => {
     expect(assessObservedFields([], [])).toMatchObject({ score: 0, tier: "unknown" });
   });
