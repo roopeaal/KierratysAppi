@@ -36,7 +36,7 @@
 - [x] Show automatic address estimates and use the opt-in region in photo sorting.
 - [ ] Check automatic address estimates against the native map service on a physical phone.
 - [ ] Verify automatic nearby results and illustration labels on the physical iPhone.
-- [ ] Render residual named HTML entities in the offline HSY guide as plain text.
+- [x] Render residual named HTML entities in the offline HSY guide as plain text.
 - [x] Use one icon family for current material, waste-type and destination labels.
 
 - [x] Extend the approved Home style through shared presentation components.
