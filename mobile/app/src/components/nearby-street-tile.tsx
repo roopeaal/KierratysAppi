@@ -8,7 +8,7 @@ export type NearbyStreetTileProps = {
 };
 
 const headers = {
-  "User-Agent": "KeepItGreen-KierratysAppi/0.1 (+https://github.com/roopeaal/KierratysAppi)",
+  "User-Agent": "KierratysAppi/0.1 (+https://github.com/roopeaal/KierratysAppi)",
 };
 
 export function NearbyStreetTile({ tile, onLoad, onError }: NearbyStreetTileProps) {
