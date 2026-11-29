@@ -2,7 +2,7 @@
 
 - **29 Nov source update:** Location supports horizontal map drag without scrolling the page, with OpenStreetMap credit above the map. The guide adds offline HSY category browsing for matching municipalities, and Identify adds a material-code shortcut. Secondary screens use tighter spacing. Tile viewport and IP go to OpenStreetMap; exact markers stay on device. See [testing](../testing.md) and [store handoff](../../mobile/store/submission.md).
 
-- Assessment includes the licensed 93-code offline packaging catalogue. 92 codes have at least one destination (215 of 223 listed parts). Three overlap separately reviewed Saarioinen observations and keep priority; the separately reviewed deposit code brings the total to 93 codes with at least one bundled destination. Community observations are unverified and partial; the independent benchmark was not imported.
+- Offline barcode lookup bundles 93 primary Open Food Facts observations (223 parts) and 818 supplemental observations (976 parts): 911 distinct GTINs, all partial community data under ODbL 1.0 / DbCL 1.0. In the 93-code primary set, 92 codes have at least one destination (215/223 parts); individually reviewed exact-GTIN records take priority. Licensing does not verify a variant or establish completeness; the independent benchmark was not imported.
 
 - The school assessment uses the existing team app and its [browser walkthrough](../setup.md#esittele-selaimessa). A fresh install reproduced the web-enhanced native press-state type mismatch; the shared style callback now promises only `pressed`. No new device binary, experimental model, or public release is included.
 
