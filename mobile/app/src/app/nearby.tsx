@@ -329,33 +329,35 @@ export default function NearbyScreen() {
       )}
       {state.status === "ready" && (
         <>
-          <NearbyFilterRail>
-            {(["all", ...Object.keys(nearbyMaterialGroups)] as NearbyFilter[]).map((value) => (
-              <ChoiceChip
-                key={value}
-                selected={filter === value}
-                label={t(filterLabels[value])}
-                onPress={() => {
-                  setFilter(value);
-                  setMissingOpen(false);
-                }}
-                testID={`nearby-filter-${value}`}
+          <View style={styles.mapSection}>
+            <NearbyFilterRail>
+              {(["all", ...Object.keys(nearbyMaterialGroups)] as NearbyFilter[]).map((value) => (
+                <ChoiceChip
+                  key={value}
+                  selected={filter === value}
+                  label={t(filterLabels[value])}
+                  onPress={() => {
+                    setFilter(value);
+                    setMissingOpen(false);
+                  }}
+                  testID={`nearby-filter-${value}`}
+                />
+              ))}
+            </NearbyFilterRail>
+            {showMap && (
+              <NearbyStreetMap
+                key={`${filter}:${missingOpen}`}
+                sideLimit={mapSideLimit}
+                onGestureActive={setMapGestureActive}
+                results={mapPoints}
+                origin={
+                  state.origin.coordinates
+                    ? { kind: state.origin.kind, coordinates: state.origin.coordinates }
+                    : undefined
+                }
               />
-            ))}
-          </NearbyFilterRail>
-          {showMap && (
-            <NearbyStreetMap
-              key={`${filter}:${missingOpen}`}
-              sideLimit={mapSideLimit}
-              onGestureActive={setMapGestureActive}
-              results={mapPoints}
-              origin={
-                state.origin.coordinates
-                  ? { kind: state.origin.kind, coordinates: state.origin.coordinates }
-                  : undefined
-              }
-            />
-          )}
+            )}
+          </View>
           {!showMap && enabled && streetMapEnabled === false && state.origin.kind === "device" && (
             <AppText variant="small" muted testID="nearby-street-map-legacy">
               {t("nearbyStreetMapLegacy")}
@@ -593,6 +595,7 @@ const filterLabels = {
 } as const satisfies Record<NearbyFilter, MessageKey>;
 const styles = StyleSheet.create({
   screen: { gap: spacing.md },
+  mapSection: { gap: 2 },
   provenance: { gap: spacing.sm, paddingTop: spacing.sm },
   locationInput: {
     minHeight: 48,

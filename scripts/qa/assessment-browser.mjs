@@ -840,9 +840,14 @@ try {
     const mapBounds = await mapViewport.boundingBox();
     const creditBounds = await credit.boundingBox();
     const cardBounds = await map.getByTestId("nearby-street-map-card").boundingBox();
+    const filtersBounds = await get("nearby-filter-section").boundingBox();
+    const creditTextBounds = await credit.getByText("© OpenStreetMap contributors").boundingBox();
     const [plus, , minus] = mapControls;
     assert.ok(mapBounds);
     assert.ok(cardBounds && creditBounds);
+    assert.ok(filtersBounds && creditTextBounds);
+    const gapAboveCredit = creditTextBounds.y - (filtersBounds.y + filtersBounds.height);
+    assert.ok(gapAboveCredit >= 0 && gapAboveCredit <= 16);
     assert.ok(creditBounds.height >= 44);
     assert.ok(Math.abs(cardBounds.y - (creditBounds.y + creditBounds.height)) <= 1);
     assert.ok(mapBounds.y >= cardBounds.y && mapBounds.y - cardBounds.y <= 2);
