@@ -197,9 +197,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
       const controller = new AbortController();
       const abort = () => {
-        if (!reply.raw.writableEnded) controller.abort();
+        if (!reply.raw.writableFinished) controller.abort();
       };
-      request.raw.once("aborted", abort);
       reply.raw.once("close", abort);
       try {
         const result = ProductLookupResultSchema.parse(
