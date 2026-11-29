@@ -1,6 +1,6 @@
 # Testaus
 
-**29.11.2026 · paikallinen lähdekoodinäyttö:** `pnpm validate` 2 304/2 304, `pnpm test:store` 16/16, FI/EN-selainarviointi ja riippuvuusauditointi (0 tiedotetta) läpäisivät samalla sovelluskoodilla. Expo Go -manifestit ja iOS/Android-JS-viennit läpäisivät; asiakassovellusta ei ajettu. Tuotannon allekirjoittamaton Android AAB läpäisi Kotlin-testit, `bundletool validate`, malli- ja ELF-tarkistukset (target 36). Kehitysallekirjoitettu iOS Release 0.1.0 (33) asennettiin iPhoneen ja käynnistettiin ilman Metroa; paketin FI/EN-lupatekstit, malli ja 13 tietosuojamanifestia tarkistettiin. Osoitearvion laitekoe ei ole valmis. Tämä ei ole GitHub CI:n, fyysisen Samsungin tai kauppajakelun näyttö. [Kauppaportit](../mobile/store/submission.md).
+**29.11.2026 · kartta ja osoitearvio:** `pnpm validate` 2 312/2 312, `pnpm test:store` 16/16 ja FI/EN-selainarviointi läpäisivät samalla sovelluskoodilla. Selainkoe kattoi kartan ja suodattimen yhteisen listan, näkymän matalalla ruudulla, nuolipainikkeet sekä tiilivirheen listavarapolun. Kehitysallekirjoitettu iOS 0.1.0 (37) asennettiin iPhoneen ja käynnistettiin ilman Metroa; paketin FI/EN-lupatekstit, malliresurssit ja 13 tietosuojamanifestia tarkistettiin. Natiivin osoitearvion ja kartan kokonainen laitekoe, fyysinen Samsung sekä Expo Go -asiakaskoe ovat avoimia. Ei kauppajulkaisua. [Kauppaportit](../mobile/store/submission.md).
 
 ```sh
 pnpm validate

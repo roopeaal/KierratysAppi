@@ -40,7 +40,7 @@ export function readPointAddress(point: CollectionPoint, signal: AbortSignal) {
   return coordinates ? readNativeAddress(coordinates, signal) : Promise.resolve(null);
 }
 
-// Called only with the separate automatic-address opt-in active.
+// Called from a foreground device result; recheck the OS grant before geocoding.
 export async function readNearbyOriginAddress(coordinates: Coordinates, signal: AbortSignal) {
   if (Platform.OS === "web" || signal.aborted || !(await foregroundPermission(false))) return null;
   return signal.aborted ? null : readNativeAddress(coordinates, signal);

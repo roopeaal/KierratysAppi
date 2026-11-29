@@ -102,6 +102,7 @@ export default function LegalScreen() {
         <AppText>{t("offlineLibraryInfo")}</AppText>
         <AppText>{t("guideSourceAttribution")}</AppText>
         <AppText>{t("nearbyPrivacy")}</AppText>
+        <AppText>{t("nearbyStreetMapPrivacy")}</AppText>
         {Platform.OS === "web" ? (
           <AppText testID="privacy-address-local">{t("nearbyLocationNativeOnly")}</AppText>
         ) : (

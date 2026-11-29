@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "KeepItGreen",
-    "NSLocationWhenInUseUsageDescription": "Your location helps find nearby recycling points and municipal sorting guidance. Optional address estimates may share your location with your device’s map service.",
+    "NSLocationWhenInUseUsageDescription": "Your location helps find nearby recycling points and municipal sorting guidance. Automatic address estimates may share your location with your device’s map service.",
     "NSCameraUsageDescription": "Use the camera to scan barcodes and identify items. Photos are processed on your device."
   },
   "android": {

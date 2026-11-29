@@ -62,7 +62,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Valinnainen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
+          "locationWhenInUsePermission": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Automaattinen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,

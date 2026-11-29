@@ -7,22 +7,16 @@ import { AppText, sharedStyles } from "./ui";
 
 export type NearbyOrigin =
   | { kind: "device"; coordinates?: Coordinates; timestamp: number }
-  | { kind: "address"; address: string; timestamp: number };
+  | { kind: "address"; address: string; timestamp: number; coordinates: Coordinates };
 
-export function NearbySearchOrigin({
-  origin,
-  automaticAddress,
-}: {
-  origin: NearbyOrigin;
-  automaticAddress: boolean;
-}) {
+export function NearbySearchOrigin({ origin }: { origin: NearbyOrigin }) {
   const { language, t } = useLanguage();
   const [estimate, setEstimate] = useState<{ address: string; timestamp: number } | null>();
   const date = (timestamp: number) =>
     new Date(timestamp).toLocaleString(language === "fi" ? "fi-FI" : "en-GB");
   const coordinates = origin.kind === "device" ? origin.coordinates : undefined;
   useEffect(() => {
-    if (!automaticAddress || !coordinates || Platform.OS === "web") return;
+    if (!coordinates || Platform.OS === "web") return;
     const request = new AbortController();
     void readNearbyOriginAddress(coordinates, request.signal).then(
       (address) => {
@@ -34,7 +28,7 @@ export function NearbySearchOrigin({
       },
     );
     return () => request.abort();
-  }, [automaticAddress, coordinates]);
+  }, [coordinates]);
   return (
     <View style={sharedStyles.tightStack} testID="nearby-search-origin">
       <AppText variant="label">
@@ -49,10 +43,6 @@ export function NearbySearchOrigin({
       ) : Platform.OS === "web" ? (
         <AppText variant="small" muted>
           {t("nearbyOriginAddressNativeOnly")}
-        </AppText>
-      ) : !automaticAddress ? (
-        <AppText variant="small" muted>
-          {t("nearbyOriginAddressOff")}
         </AppText>
       ) : (
         <>

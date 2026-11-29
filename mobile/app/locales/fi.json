@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "KeepItGreen",
-    "NSLocationWhenInUseUsageDescription": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Valinnainen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
+    "NSLocationWhenInUseUsageDescription": "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Automaattinen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
     "NSCameraUsageDescription": "Kameralla voit lukea viivakoodeja ja tunnistaa esineitä. Kuvat käsitellään laitteellasi."
   },
   "android": {

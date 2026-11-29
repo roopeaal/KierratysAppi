@@ -34,20 +34,12 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { t, language, setLanguage, storageError } = useLanguage();
   const { palette } = useAppTheme();
-  const {
-    enabled: automaticLocation,
-    automaticAddress,
-    read,
-    setEnabled,
-    setAutomaticAddress,
-  } = useForegroundLocation();
+  const { enabled: automaticLocation, read, setEnabled } = useForegroundLocation();
   const { clearDevice, fromCoordinates } = useSortingRegion();
   const [locationError, setLocationError] = useState<MessageKey>();
   const [retryDisableLocation, setRetryDisableLocation] = useState(false);
-  const [retryDisableAddress, setRetryDisableAddress] = useState(false);
   const locationRequest = useRef<AbortController | null>(null);
   const [savingLocation, setSavingLocation] = useState(false);
-  const savingAddress = useRef(false);
   const [history, setHistory] = useState<boolean | "loading" | "error">("loading");
   const [focusedLanguage, setFocusedLanguage] = useState<"fi" | "en" | null>(null);
   useFocusEffect(
@@ -82,7 +74,6 @@ export default function SettingsScreen() {
         clearDevice();
         await setEnabled(false);
         setRetryDisableLocation(false);
-        setRetryDisableAddress(false);
       }
     } catch (error) {
       if (!value) setRetryDisableLocation(true);
@@ -92,23 +83,6 @@ export default function SettingsScreen() {
       setLocationError(message);
     } finally {
       locationRequest.current = null;
-      setSavingLocation(false);
-    }
-  };
-  const toggleAutomaticAddress = async () => {
-    if (!automaticLocation || automaticAddress === null || savingAddress.current) return;
-    savingAddress.current = true;
-    setSavingLocation(true);
-    setLocationError(undefined);
-    const value = !(automaticAddress || retryDisableAddress);
-    try {
-      await setAutomaticAddress(value);
-      setRetryDisableAddress(false);
-    } catch {
-      if (!value) setRetryDisableAddress(true);
-      setLocationError("nearbyPreferenceError");
-    } finally {
-      savingAddress.current = false;
       setSavingLocation(false);
     }
   };
@@ -174,6 +148,18 @@ export default function SettingsScreen() {
             )}
           </AppText>
           {locationError && <AppText accessibilityRole="alert">{t(locationError)}</AppText>}
+          {automaticLocation === false && (
+            <>
+              <AppText variant="small" muted>
+                {t("nearbyStreetMapPrivacy")}
+              </AppText>
+              {Platform.OS !== "web" && (
+                <AppText variant="small" muted>
+                  {t("nearbyOriginAddressDisclosure")}
+                </AppText>
+              )}
+            </>
+          )}
           {automaticLocation !== null && (
             <Button
               variant="quiet"
@@ -204,31 +190,6 @@ export default function SettingsScreen() {
                 void Linking.openSettings().catch(() => setLocationError("nearbyLinkError"))
               }
             />
-          )}
-          {Platform.OS !== "web" && automaticLocation && automaticAddress !== null && (
-            <View style={sharedStyles.tightStack} testID="settings-automatic-address">
-              <AppText variant="label">{t("nearbyOriginAddressSetting")}</AppText>
-              <AppText variant="small" muted>
-                {t("nearbyOriginAddressDisclosure")}
-              </AppText>
-              <Button
-                variant="quiet"
-                label={t(
-                  retryDisableAddress
-                    ? "retry"
-                    : automaticAddress
-                      ? "nearbyOriginAddressDisable"
-                      : "nearbyOriginAddressEnable",
-                )}
-                onPress={() => void toggleAutomaticAddress()}
-                disabled={savingLocation}
-                testID={
-                  automaticAddress || retryDisableAddress
-                    ? "settings-address-off"
-                    : "settings-address-on"
-                }
-              />
-            </View>
           )}
         </Paper>
         <Paper>

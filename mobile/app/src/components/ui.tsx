@@ -403,6 +403,7 @@ export function ChoiceIndicator({ selected }: { readonly selected: boolean }) {
 
 type ButtonProps = {
   readonly label: string;
+  readonly accessibilityLabel?: string;
   readonly onPress: (event: GestureResponderEvent) => void;
   readonly variant?: "primary" | "secondary" | "quiet" | "danger";
   readonly disabled?: boolean;
@@ -414,6 +415,7 @@ type ButtonProps = {
 
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   variant = "primary",
   disabled = false,
@@ -439,7 +441,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || busy, busy }}
       aria-busy={busy}

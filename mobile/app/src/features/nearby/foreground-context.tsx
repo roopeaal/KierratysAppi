@@ -15,31 +15,31 @@ import { createForegroundFix, type FixOptions } from "./foreground-fix";
 import { type LocationFix, LocationIssue } from "./location-session";
 
 const autoLocationKey = "@kierratysappi/automatic-location/v1";
-const autoAddressKey = "@kierratysappi/automatic-address-estimate/v1";
+const legacyAutoAddressKey = "@kierratysappi/automatic-address-estimate/v1";
+const streetMapKey = "@kierratysappi/street-map/v1";
 type ForegroundLocation = {
   readonly enabled: boolean | null;
-  readonly automaticAddress: boolean | null;
+  readonly streetMapEnabled: boolean | null;
   readonly foreground: boolean;
   readonly permissionRevision: number;
   readonly read: (signal: AbortSignal, options?: FixOptions) => Promise<LocationFix>;
   readonly setEnabled: (enabled: boolean) => Promise<void>;
-  readonly setAutomaticAddress: (enabled: boolean) => Promise<void>;
 };
 const Context = createContext<ForegroundLocation | undefined>(undefined);
 
 export function ForegroundLocationProvider({ children }: PropsWithChildren) {
   const [session] = useState(() => createForegroundFix(foregroundPermission, readDeviceLocation));
   const [enabled, setPreference] = useState<boolean | null>(null);
-  const [automaticAddress, setAddressPreference] = useState<boolean | null>(null);
+  const [streetMapEnabled, setMapPreference] = useState<boolean | null>(null);
   const [foreground, setForeground] = useState(AppState.currentState !== "background");
   const currentForeground = useRef(foreground);
   const revision = useRef(0);
-  const addressRevision = useRef(0);
+  const mapRevision = useRef(0);
   const [permissionRevision, revisePermission] = useState(0);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   useEffect(() => {
     const version = revision.current;
-    const addressVersion = addressRevision.current;
+    const mapVersion = mapRevision.current;
     let mounted = true;
     void AsyncStorage.getItem(autoLocationKey)
       .then(
@@ -49,13 +49,13 @@ export function ForegroundLocationProvider({ children }: PropsWithChildren) {
       .then((value) => {
         if (mounted && version === revision.current) setPreference(value);
       });
-    void AsyncStorage.getItem(autoAddressKey)
+    void AsyncStorage.getItem(streetMapKey)
       .then(
         (value) => value === "true",
         () => false,
       )
       .then((value) => {
-        if (mounted && addressVersion === addressRevision.current) setAddressPreference(value);
+        if (mounted && mapVersion === mapRevision.current) setMapPreference(value);
       });
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "background" || state === "active") {
@@ -102,40 +102,34 @@ export function ForegroundLocationProvider({ children }: PropsWithChildren) {
   const setEnabled = useCallback(
     async (value: boolean) => {
       const version = ++revision.current;
+      const mapVersion = ++mapRevision.current;
       if (!value) {
         session.clear();
         setPreference(false);
-        addressRevision.current++;
-        setAddressPreference(false);
+        setMapPreference(false);
       }
       await withRecyclingStorageLock(async () => {
-        if (value) await AsyncStorage.setItem(autoLocationKey, "true");
-        else await AsyncStorage.multiRemove([autoLocationKey, autoAddressKey]);
+        if (value)
+          await AsyncStorage.multiSet([
+            [autoLocationKey, "true"],
+            [streetMapKey, "true"],
+          ]);
+        else await AsyncStorage.multiRemove([autoLocationKey, legacyAutoAddressKey, streetMapKey]);
       });
       if (version === revision.current) setPreference(value);
+      if (mapVersion === mapRevision.current) setMapPreference(value);
     },
     [session],
   );
-  const setAutomaticAddress = useCallback(async (value: boolean) => {
-    const version = ++addressRevision.current;
-    if (!value) setAddressPreference(false);
-    await withRecyclingStorageLock(() =>
-      value
-        ? AsyncStorage.setItem(autoAddressKey, "true")
-        : AsyncStorage.removeItem(autoAddressKey),
-    );
-    if (version === addressRevision.current) setAddressPreference(value);
-  }, []);
   return (
     <Context.Provider
       value={{
         enabled,
-        automaticAddress,
+        streetMapEnabled,
         foreground,
         permissionRevision,
         read,
         setEnabled,
-        setAutomaticAddress,
       }}
     >
       {children}

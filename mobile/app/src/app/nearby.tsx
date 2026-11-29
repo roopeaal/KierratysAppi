@@ -5,11 +5,22 @@ import {
 import type { MessageKey } from "@kierratysappi/localization";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Linking, Platform, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Keyboard,
+  Linking,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import snapshot from "@/assets/data/finland-recycling.json";
 import { ChoiceChip } from "@/components/choice-chip";
+import { NearbyFilterRail } from "@/components/nearby-filter-rail";
 import { NearbyPointCard } from "@/components/nearby-point-card";
 import { type NearbyOrigin, NearbySearchOrigin } from "@/components/nearby-search-origin";
+import { NearbyStreetMap } from "@/components/nearby-street-map";
 import {
   AppInput,
   AppText,
@@ -24,6 +35,7 @@ import { announceAccessibility } from "@/features/accessibility/announcements";
 import { readAddressLocation } from "@/features/nearby/device-location";
 import { directoryAddress } from "@/features/nearby/directory-address";
 import { useForegroundLocation } from "@/features/nearby/foreground-context";
+import { navigationUsesTwoRows } from "@/features/navigation/routes";
 import { LocationIssue } from "@/features/nearby/location-session";
 import { AddressLookupIssue } from "@/features/nearby/manual-location";
 import {
@@ -59,10 +71,21 @@ const errors = {
 
 export default function NearbyScreen() {
   const { fromCoordinates } = useSortingRegion();
-  const { enabled, automaticAddress, foreground, read, setEnabled } = useForegroundLocation();
+  const { enabled, streetMapEnabled, foreground, read, setEnabled } = useForegroundLocation();
   const router = useRouter();
   const { t, language } = useLanguage();
   const { palette } = useAppTheme();
+  const { width, height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Fit the square before the bottom navigation, while leaving room for the
+  // screen header and the full-height, horizontally scrollable filter row.
+  const navigationSpace = navigationUsesTwoRows(width, fontScale) ? 150 : 82;
+  const mapSideLimit = Math.max(
+    160,
+    Math.floor(
+      height - insets.top - insets.bottom - navigationSpace - 214 * Math.max(1, fontScale),
+    ),
+  );
   const { consumeSearchRequest } = useNearbySearch();
   const [state, setState] = useState<State>({ status: "idle" });
   const [filter, setFilter] = useState<NearbyFilter>("all");
@@ -179,7 +202,7 @@ export default function NearbyScreen() {
           status: "ready",
           results,
           accuracy: null,
-          origin: { kind: "address", address: input.trim(), timestamp: Date.now() },
+          origin: { kind: "address", address: input.trim(), timestamp: Date.now(), coordinates },
         });
 
         announceAccessibility(`${t("nearbyResult")}. ${t("nearbyManualEstimate")}`, "high");
@@ -220,6 +243,20 @@ export default function NearbyScreen() {
       announceAccessibility(t("nearbyLinkError"), "high");
     });
   };
+  const visiblePoints =
+    state.status === "ready"
+      ? filter === "all"
+        ? state.results.reported
+        : state.results.materials[filter]
+      : [];
+  const mapPoints =
+    state.status === "ready" && filter === "all" && missingOpen
+      ? [...visiblePoints, ...state.results.missing]
+      : visiblePoints;
+  const showMap =
+    foreground &&
+    state.status === "ready" &&
+    (state.origin.kind === "address" || streetMapEnabled === true);
   return (
     <Screen testID="nearby-screen" style={styles.screen}>
       <PageHeader
@@ -229,10 +266,16 @@ export default function NearbyScreen() {
           else router.replace("/");
         }}
       />
-      <PageIntro
-        title={t("nearbyTitle")}
-        body={state.status === "ready" ? undefined : t("nearbyIntro")}
-      />
+      {showMap ? (
+        <AppText variant="heading" accessibilityRole="header">
+          {t("nearbyTitle")}
+        </AppText>
+      ) : (
+        <PageIntro
+          title={t("nearbyTitle")}
+          body={state.status === "ready" ? undefined : t("nearbyIntro")}
+        />
+      )}
       {state.status === "loading" ? (
         <View style={sharedStyles.tightStack}>
           <ActivityIndicator
@@ -246,6 +289,11 @@ export default function NearbyScreen() {
         state.status !== "ready" && (
           <View style={sharedStyles.tightStack}>
             {!enabled && <AppText muted>{t("nearbyAutomaticBrief")}</AppText>}
+            {Platform.OS !== "web" && (
+              <AppText variant="small" muted>
+                {t("nearbyOriginAddressDisclosure")}
+              </AppText>
+            )}
             <Button
               label={t(enabled ? "nearbyFind" : "nearbyEnableAutomatic")}
               onPress={() => void find({ prompt: true, enable: !enabled })}
@@ -276,44 +324,52 @@ export default function NearbyScreen() {
       )}
       {state.status === "ready" && (
         <>
-          <View style={sharedStyles.tightStack}>
-            <AppText variant="label">{t("nearbyFilterTitle")}</AppText>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("nearbyFilterTitle")}
-              style={styles.filters}
-            >
-              {(["all", ...Object.keys(nearbyMaterialGroups)] as NearbyFilter[]).map((value) => (
-                <ChoiceChip
-                  key={value}
-                  selected={filter === value}
-                  label={t(filterLabels[value])}
-                  onPress={() => {
-                    setFilter(value);
-                    setMissingOpen(false);
-                  }}
-                  testID={`nearby-filter-${value}`}
-                />
-              ))}
-            </View>
-          </View>
+          <NearbyFilterRail>
+            {(["all", ...Object.keys(nearbyMaterialGroups)] as NearbyFilter[]).map((value) => (
+              <ChoiceChip
+                key={value}
+                selected={filter === value}
+                label={t(filterLabels[value])}
+                onPress={() => {
+                  setFilter(value);
+                  setMissingOpen(false);
+                }}
+                testID={`nearby-filter-${value}`}
+              />
+            ))}
+          </NearbyFilterRail>
+          {showMap && (
+            <NearbyStreetMap
+              key={`${filter}:${missingOpen}`}
+              sideLimit={mapSideLimit}
+              results={mapPoints}
+              origin={
+                state.origin.coordinates
+                  ? { kind: state.origin.kind, coordinates: state.origin.coordinates }
+                  : undefined
+              }
+            />
+          )}
+          {!showMap && enabled && streetMapEnabled === false && state.origin.kind === "device" && (
+            <AppText variant="small" muted testID="nearby-street-map-legacy">
+              {t("nearbyStreetMapLegacy")}
+            </AppText>
+          )}
           <View style={sharedStyles.tightStack} testID="nearby-result">
-            {(filter === "all" ? state.results.reported : state.results.materials[filter])
-              .length === 0 && (
+            {visiblePoints.length === 0 && (
               <AppText testID="nearby-no-material-result">
                 {t(filter === "all" ? "nearbyNoReported" : "nearbyNoMaterialMatch")}
               </AppText>
             )}
-            {(filter === "all" ? state.results.reported : state.results.materials[filter]).map(
-              (result, index) => (
-                <NearbyPointCard
-                  key={result.point.id}
-                  result={result}
-                  index={index}
-                  accuracy={state.accuracy}
-                />
-              ),
-            )}
+            {visiblePoints.map((result, index) => (
+              <NearbyPointCard
+                key={result.point.id}
+                result={result}
+                index={index}
+                accuracy={state.accuracy}
+                mapNumber={showMap ? index + 1 : undefined}
+              />
+            ))}
           </View>
           {filter === "all" && state.results.missing.length > 0 && (
             <View style={sharedStyles.tightStack}>
@@ -335,6 +391,7 @@ export default function NearbyScreen() {
                       result={result}
                       index={index + 5}
                       accuracy={state.accuracy}
+                      mapNumber={showMap ? visiblePoints.length + index + 1 : undefined}
                     />
                   ))}
                 </View>
@@ -386,13 +443,18 @@ export default function NearbyScreen() {
             <NearbySearchOrigin
               key={`${state.origin.kind}:${state.origin.timestamp}`}
               origin={state.origin}
-              automaticAddress={enabled === true && automaticAddress === true}
             />
           )}
           <Button
             label={t("nearbyRefresh")}
             variant="quiet"
-            onPress={() => void find({ prompt: true, refresh: true })}
+            onPress={() =>
+              void find({
+                prompt: true,
+                refresh: true,
+                enable: enabled === true && streetMapEnabled === false,
+              })
+            }
             testID="nearby-find"
           />
         </>
@@ -414,6 +476,9 @@ export default function NearbyScreen() {
             <View style={sharedStyles.tightStack}>
               <AppText>
                 {t(Platform.OS === "web" ? "nearbyLocationNativeOnly" : "nearbyLocationHint")}
+              </AppText>
+              <AppText variant="small" muted>
+                {t("nearbyStreetMapPrivacy")}
               </AppText>
               <AppInput
                 accessibilityLabel={t("nearbyLocationLabel")}
@@ -488,6 +553,10 @@ export default function NearbyScreen() {
             <AppText variant="small" muted>
               {t("nearbyCaution")}
             </AppText>
+            <AppText variant="small" muted>
+              {t("nearbyStreetMapPrivacy")}
+            </AppText>
+            <InlineLink label={t("nearbySource")} onPress={openSource} />
             {Platform.OS !== "web" && (
               <>
                 <AppText variant="small" muted>
@@ -517,7 +586,6 @@ const filterLabels = {
   other: "nearbyFilterOther",
 } as const satisfies Record<NearbyFilter, MessageKey>;
 const styles = StyleSheet.create({
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   screen: { gap: spacing.md },
   provenance: { gap: spacing.sm, paddingTop: spacing.sm },
   locationInput: {

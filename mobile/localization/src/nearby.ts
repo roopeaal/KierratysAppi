@@ -67,7 +67,8 @@ export const nearbyFi = {
   nearbyAutomaticTitle: "Automaattinen sijainti",
   nearbyAutomaticOn: "Käytössä",
   nearbyAutomaticOff: "Ei käytössä. Voit ottaa automaattisen sijainnin käyttöön tässä.",
-  nearbyAutomaticBrief: "Näytä lähimmät pisteet ja alueesi lajitteluohjeet. Ei taustaseurantaa.",
+  nearbyAutomaticBrief:
+    "Näytä lähipisteet ja alueesi ohjeet. OpenStreetMap saa kartta-alueen ja IP-osoitteen. Ei taustaseurantaa.",
   nearbyPreferenceError: "Sijaintiasetusta ei voitu tallentaa. Yritä uudelleen.",
   nearbyFind: "Etsi sijainnillani",
   nearbyRefresh: "Päivitä sijainti",
@@ -76,6 +77,19 @@ export const nearbyFi = {
   nearbyEstimate: "Arvio linnuntietä",
   nearbyResult: "Lähimmät pisteet tällä sijaintiarviolla",
   nearbyGeneric: "Kierrätyspiste",
+  nearbyStreetMapTitle: "Kierrätyspisteet kartalla",
+  nearbyStreetMapPrivacy:
+    "Kartta avautuu automaattisesti hakutuloksissa. OpenStreetMap saa kartta-alueen ja IP-osoitteesi. Tarkka sijaintimerkki piirretään laitteella.",
+  nearbyStreetMapLegacy:
+    "Vanha sijaintiasetus ei sisältänyt karttaa. Päivitä sijainti, niin kartta avautuu: OpenStreetMap saa kartta-alueen ja IP-osoitteesi.",
+  nearbyStreetMapLoading: "Ladataan katukarttaa…",
+  nearbyStreetMapFailed:
+    "Kaikki kartan osat eivät latautuneet. Pisteet näkyvät yllä olevassa listassa.",
+  nearbyStreetMapZoomOut: "Loitonna",
+  nearbyStreetMapZoomIn: "Lähennä",
+  nearbyStreetMapFit: "Sovita näkymään",
+  nearbyStreetMapYou: "Sininen piste: oma sijaintisi",
+  nearbyStreetMapAddress: "Oranssi piste: antamasi osoitteen lähtöpaikka",
   nearbyCentre: "Kierrätysasema",
   nearbyContainer: "Keräyspiste",
   nearbyAccuracy: "Sijainnin tarkkuusarvio",
@@ -88,14 +102,10 @@ export const nearbyFi = {
   nearbyOriginSearchedAt: "Osoite haettu",
   nearbyOriginLocatedAt: "Sijainti saatu",
   nearbyOriginAddressAt: "Osoitearvio saatu",
-  nearbyOriginAddressSetting: "Automaattinen osoitearvio",
-  nearbyOriginAddressEnable: "Ota osoitearvio käyttöön",
-  nearbyOriginAddressDisable: "Poista osoitearvio käytöstä",
-  nearbyOriginAddressOff: "Ota automaattinen osoitearvio käyttöön sovelluksen asetuksissa.",
   nearbyOriginAddressLoading: "Haetaan osoitearviota…",
   nearbyOriginApproximateAddress: "Arvioitu osoitteesi",
   nearbyOriginAddressDisclosure:
-    "Jos otat osoitearvion käyttöön, laitteen karttapalvelu voi vastaanottaa sijaintisi, kun näytämme lähimmät pisteet. Sovellus ei tallenna osoitetta.",
+    "Kun käytät laitteen sijaintia Sijainti-välilehdellä, sovellus hakee osoitearvion automaattisesti laitteen karttapalvelusta. Palvelu voi vastaanottaa sijaintisi. Sovellus ei tallenna osoitetta.",
   nearbyOriginAddressNativeOnly:
     "Sijainnin osoitearvio on käytettävissä vain puhelinsovelluksessa.",
   nearbyOriginAddressUnavailable: "Osoitearviota ei saatu. Pistehaku toimii ilman osoitetta.",
@@ -211,7 +221,8 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyAutomaticTitle: "Automatic location",
   nearbyAutomaticOn: "On",
   nearbyAutomaticOff: "Off. You can turn automatic location on here.",
-  nearbyAutomaticBrief: "See nearby points and local sorting guidance. No background tracking.",
+  nearbyAutomaticBrief:
+    "See nearby points and local guidance. OpenStreetMap receives the map area and IP address. No background tracking.",
   nearbyPreferenceError: "Couldn't save your location preference. Try again.",
   nearbyFind: "Find using my location",
   nearbyRefresh: "Update location",
@@ -220,6 +231,18 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyEstimate: "Estimated straight-line distance",
   nearbyResult: "Nearest points for this location estimate",
   nearbyGeneric: "Recycling point",
+  nearbyStreetMapTitle: "Recycling points on the map",
+  nearbyStreetMapPrivacy:
+    "The map appears automatically with search results. OpenStreetMap receives the map area and your IP address. Your exact location marker is drawn on your device.",
+  nearbyStreetMapLegacy:
+    "Your previous location setting did not include the map. Refresh your location to show it: OpenStreetMap receives the map area and IP address.",
+  nearbyStreetMapLoading: "Loading the street map…",
+  nearbyStreetMapFailed: "Some parts of the map did not load. The points are still listed above.",
+  nearbyStreetMapZoomOut: "Zoom out",
+  nearbyStreetMapZoomIn: "Zoom in",
+  nearbyStreetMapFit: "Fit to view",
+  nearbyStreetMapYou: "Blue dot: your location",
+  nearbyStreetMapAddress: "Orange dot: origin of your address search",
   nearbyCentre: "Recycling centre",
   nearbyContainer: "Collection point",
   nearbyAccuracy: "Estimated location accuracy",
@@ -232,14 +255,10 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyOriginSearchedAt: "Address searched",
   nearbyOriginLocatedAt: "Location obtained",
   nearbyOriginAddressAt: "Address estimate obtained",
-  nearbyOriginAddressSetting: "Automatic address estimate",
-  nearbyOriginAddressEnable: "Enable address estimates",
-  nearbyOriginAddressDisable: "Turn off address estimates",
-  nearbyOriginAddressOff: "Enable automatic address estimates in the app settings.",
   nearbyOriginAddressLoading: "Looking up your address estimate…",
   nearbyOriginApproximateAddress: "Your estimated address",
   nearbyOriginAddressDisclosure:
-    "If you enable address estimates, your device’s map service may receive your location when we show nearby points. The app does not save the address.",
+    "When you use device location on the Location tab, the app automatically asks your device’s map service for an address estimate. The service may receive your location. The app does not save the address.",
   nearbyOriginAddressNativeOnly:
     "An address estimate for your location is available in the phone app only.",
   nearbyOriginAddressUnavailable:

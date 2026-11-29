@@ -33,13 +33,10 @@ test("Privacy distinguishes browser address search from native map-service recip
     /testID="privacy-address-estimate">\s*\{t\("nearbyOriginAddressDisclosure"\)\}/u,
   );
   const settingsCopy = read("mobile/localization/src/nearby.ts");
+  assert.match(settingsCopy, /hakee osoitearvion automaattisesti laitteen karttapalvelusta/u);
   assert.match(
     settingsCopy,
-    /Jos otat osoitearvion käyttöön, laitteen karttapalvelu voi vastaanottaa sijaintisi/u,
-  );
-  assert.match(
-    settingsCopy,
-    /If you enable address estimates, your device’s map service may receive your location/u,
+    /automatically asks your device’s map service for an address estimate/u,
   );
 });
 test("nearest result identifies the source point without inventing missing names or types", () => {
@@ -121,16 +118,25 @@ test("automatic address estimates are foreground-only, sourced and use only publ
   assert.doesNotMatch(adapter, /fetch\(|readDeviceLocation|requestForegroundPermissions/u);
   assert.match(read("mobile/app/src/app/nearby.tsx"), /setPrivacyOpen\(false\)/u);
 });
-test("location footer requires a separate opt-in and never persists a private address estimate", () => {
+test("location footer follows the OS grant and never persists a private address estimate", () => {
   const footer = read("mobile/app/src/components/nearby-search-origin.tsx");
   const screen = read("mobile/app/src/app/nearby.tsx");
   const settings = read("mobile/app/src/app/settings.tsx");
   const provider = read("mobile/app/src/features/nearby/foreground-context.tsx");
-  assert.match(footer, /!automaticAddress \|\| !coordinates \|\| Platform\.OS === "web"/u);
+  const adapter = read("mobile/app/src/features/nearby/device-location.ts");
+  assert.match(footer, /if \(!coordinates \|\| Platform\.OS === "web"\) return/u);
+  assert.match(footer, /origin\.kind === "device" \? origin\.coordinates : undefined/u);
   assert.match(footer, /return \(\) => request\.abort\(\)/u);
   assert.match(settings, /nearbyOriginAddressDisclosure/u);
-  assert.match(provider, /AsyncStorage\.multiRemove\(\[autoLocationKey, autoAddressKey\]\)/u);
-  assert.match(screen, /automaticAddress=\{enabled === true && automaticAddress === true\}/u);
+  assert.match(
+    provider,
+    /AsyncStorage\.multiRemove\(\[autoLocationKey, legacyAutoAddressKey, streetMapKey\]\)/u,
+  );
+  assert.doesNotMatch(footer + settings + provider, /setAutomaticAddress|toggleAutomaticAddress/u);
+  assert.match(
+    adapter,
+    /readNearbyOriginAddress[\s\S]+?if \(Platform\.OS === "web" \|\| signal\.aborted \|\| !\(await foregroundPermission\(false\)\)\)/u,
+  );
   assert.ok(screen.indexOf("<NearbySearchOrigin") < screen.indexOf('label={t("nearbyRefresh")}'));
   assert.match(screen, /timestamp: fix\.timestamp/u);
   assert.match(screen, /60_000 - \(Date\.now\(\) - timestamp\)/u);
@@ -154,7 +160,7 @@ test("nearby has consent-gated foreground acquisition, cleanup and no coordinate
   const provider = read("mobile/app/src/features/nearby/foreground-context.tsx");
   assert.match(screen, /onPress=\{\(\) => void find\(\{ prompt: true, enable: !enabled \}\)\}/u);
   assert.match(provider, /if \(state === "background"\) session\.clear\(\)/u);
-  assert.match(provider, /AsyncStorage\.setItem\(autoLocationKey, "true"\)/u);
+  assert.match(provider, /AsyncStorage\.multiSet\(\[\s*\[autoLocationKey, "true"\]/u);
   assert.doesNotMatch(provider, /coords|JSON\.stringify|fetch\(|trackEvent/u);
   assert.match(screen, /useFocusEffect/u);
   assert.match(screen, /announceAccessibility/u);

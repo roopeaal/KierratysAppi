@@ -26,10 +26,12 @@ export function NearbyPointCard({
   result,
   accuracy,
   index,
+  mapNumber,
 }: {
   readonly result: NearbyCollectionPoint;
   readonly accuracy: number | null;
   readonly index: number;
+  readonly mapNumber?: number;
 }) {
   const { point, distanceMeters } = result;
   const { language, t } = useLanguage();
@@ -65,6 +67,11 @@ export function NearbyPointCard({
         {showPhoto && <CollectionPointThumbnail point={point} compact />}
         <View style={[styles.identity, stackedHeading && styles.identityStack]}>
           <AppText variant="heading" accessibilityRole="header" style={styles.name}>
+            {mapNumber === undefined ? null : (
+              <AppText variant="label" testID={`nearby-point-number-${index}`}>
+                {mapNumber}.{" "}
+              </AppText>
+            )}
             {point.name ?? point.operator ?? t("nearbyGeneric")}
           </AppText>
           <AppText variant="small" muted accessibilityLiveRegion={index === 0 ? "polite" : "none"}>

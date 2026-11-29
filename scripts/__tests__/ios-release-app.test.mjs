@@ -107,8 +107,8 @@ test("report all stale purpose and development networking declarations without e
 
 test("reject a previous location promise that omitted the optional map lookup", () => {
   const key = "NSLocationWhenInUseUsageDescription";
-  assert.match(fi[key], /Valinnainen osoitearvio.*karttapalvelulle/u);
-  assert.match(en[key], /Optional address estimates.*map service/u);
+  assert.match(fi[key], /Automaattinen osoitearvio.*karttapalvelulle/u);
+  assert.match(en[key], /Automatic address estimates.*map service/u);
   assert.deepEqual(
     inspectReleasePurposes(
       validPlist,

@@ -19,6 +19,11 @@ test("web policy hashes trusted bootstrap scripts without permitting arbitrary i
     assert.ok(policy.includes(`'sha256-${createHash("sha256").update(script).digest("base64")}'`));
     const scripts = policy.split(";").find((row) => row.trim().startsWith("script-src"));
     assert.doesNotMatch(scripts, /unsafe-inline|unsafe-eval|https:/u);
+    assert.match(policy, /img-src [^;]+https:\/\/tile\.openstreetmap\.org/u);
+    assert.doesNotMatch(
+      policy.split(";").find((row) => row.trim().startsWith("connect-src")),
+      /tile\.openstreetmap\.org/u,
+    );
     assert.match(policy, /frame-ancestors 'none';?/u);
     assert.equal(headers["Referrer-Policy"], "no-referrer");
     assert.match(headers["Permissions-Policy"], /microphone=\(\)/u);

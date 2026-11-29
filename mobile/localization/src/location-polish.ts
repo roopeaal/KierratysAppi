@@ -1,5 +1,7 @@
 export const locationPolishFi = {
   nearbyFilterTitle: "Mitä haluat kierrättää?",
+  nearbyFilterScrollBack: "Näytä edelliset materiaalit",
+  nearbyFilterScrollNext: "Näytä lisää materiaaleja",
   nearbyFilterAll: "Kaikki",
   nearbyFilterOther: "Muut",
   nearbyNoReported:
@@ -16,6 +18,8 @@ export const locationPolishFi = {
 };
 export const locationPolishEn: { readonly [K in keyof typeof locationPolishFi]: string } = {
   nearbyFilterTitle: "What are you recycling?",
+  nearbyFilterScrollBack: "Show previous materials",
+  nearbyFilterScrollNext: "Show more materials",
   nearbyFilterAll: "All",
   nearbyFilterOther: "Other",
   nearbyNoReported:

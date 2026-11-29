@@ -108,9 +108,24 @@ try {
     page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => errors.push(e.message));
     let fixture = false,
-      remoteRequests = 0;
+      remoteRequests = 0,
+      tileRequests = 0;
     await context.route("**/*", async (route) => {
       if (route.request().url().startsWith(base)) return route.continue();
+      if (/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/u.test(route.request().url())) {
+        tileRequests++;
+        assert.equal(route.request().resourceType(), "image");
+        assert.equal(await route.request().headerValue("referer"), `${base}/`);
+        return route.fulfill({
+          status: 200,
+          contentType: "image/png",
+          headers: { "Cache-Control": "no-store" },
+          body: Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRSsAAAAASUVORK5CYII=",
+            "base64",
+          ),
+        });
+      }
       remoteRequests++;
       if (
         route
@@ -672,6 +687,7 @@ try {
     await get("overview-recent-entry").getByText(remote, { exact: true }).waitFor();
     await context.grantPermissions(["geolocation"], { origin: base });
     await context.setGeolocation({ latitude: 60.24, longitude: 24.92, accuracy: 20 });
+    tileRequests = 0;
     await page.addInitScript(() => {
       window.qaSettingsLocationReads = 0;
       const watch = navigator.geolocation.watchPosition.bind(navigator.geolocation);
@@ -693,6 +709,93 @@ try {
       "true",
     );
     await get("tab-nearby").click();
+    await get("nearby-point-0").waitFor();
+    await get("nearby-street-map-device").waitFor();
+    const map = get("nearby-street-map");
+    const mapViewport = get("nearby-street-map-viewport");
+    await get("nearby-street-map-status").waitFor({ state: "hidden" });
+    assert.ok(tileRequests > 0 && tileRequests <= 12);
+    assert.equal(await get("nearby-street-map-toggle").count(), 0);
+    assert.equal(await mapViewport.getByTestId("nearby-street-map-credit").count(), 0);
+    await map.getByTestId("nearby-street-map-credit").waitFor();
+    const dimensions = await mapViewport.boundingBox();
+    assert.ok(dimensions && Math.abs(dimensions.width - dimensions.height) <= 1);
+    await page.setViewportSize({ width, height: 667 });
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll(
+        '[data-testid="nearby-screen"], [data-testid="nearby-screen"] *',
+      ))
+        if (element.scrollTop) element.scrollTop = 0;
+      window.scrollTo(0, 0);
+    });
+    await page.waitForFunction(() => {
+      const filters = document
+        .querySelector('[data-testid="nearby-filter-section"]')
+        ?.getBoundingClientRect();
+      const map = document
+        .querySelector('[data-testid="nearby-street-map-viewport"]')
+        ?.getBoundingClientRect();
+      const tabs = document
+        .querySelector('[data-testid="bottom-navigation"]')
+        ?.getBoundingClientRect();
+      return !!(
+        filters &&
+        map &&
+        tabs &&
+        filters.top >= 0 &&
+        filters.bottom <= map.top &&
+        map.bottom <= tabs.top + 1
+      );
+    });
+    const ahead = get("nearby-filter-scroll-next");
+    const back = get("nearby-filter-scroll-back");
+    await ahead.waitFor();
+    assert.equal(await back.isDisabled(), true);
+    await ahead.click();
+    await back.and(page.locator("button:enabled")).waitFor();
+    await back.click();
+    await back.and(page.locator("button:disabled")).waitFor();
+    const mapControls = await Promise.all(
+      ["zoom-in", "reset", "zoom-out"].map((id) =>
+        get(`nearby-street-map-${id}`).evaluate((button) => ({
+          text: button.textContent?.trim(),
+          x: button.getBoundingClientRect().x,
+          y: button.getBoundingClientRect().y,
+          height: button.getBoundingClientRect().height,
+        })),
+      ),
+    );
+    assert.deepEqual(
+      mapControls.map(({ text }) => text),
+      ["+", "reset", "−"],
+    );
+    assert.ok(mapControls.every(({ y, height }) => y === mapControls[0].y && height >= 44));
+    assert.ok(mapControls[0].x < mapControls[1].x && mapControls[1].x < mapControls[2].x);
+    const checkMapNumbers = async () => {
+      const numbers = get("nearby-result").locator('[data-testid^="nearby-point-number-"]');
+      const pins = map.locator('[data-testid^="nearby-street-map-pin-"]');
+      assert.ok((await numbers.count()) > 0);
+      assert.deepEqual(
+        (await numbers.allTextContents()).map((number) => number.trim().replace(/\.$/u, "")),
+        await pins.allTextContents(),
+      );
+      assert.ok(
+        await map.evaluate((element) =>
+          Boolean(
+            element.compareDocumentPosition(
+              document.querySelector('[data-testid="nearby-result"]'),
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        ),
+      );
+    };
+    await checkMapNumbers();
+    await get("nearby-filter-electronics").click();
+    await get("nearby-street-map-pin-0").waitFor();
+    await checkMapNumbers();
+    await get("nearby-filter-all").click();
+    await get("nearby-street-map-pin-0").waitFor();
+    assert.ok(await mapViewport.locator('img[referrerpolicy="origin"]').first().count());
     await get("nearby-point-0").waitFor();
     assert.match(
       await get("nearby-origin-time").innerText(),
@@ -722,6 +825,18 @@ try {
     await get("nearby-find").waitFor();
     assert.equal(await get("nearby-result").count(), 0);
     assert.equal(await page.evaluate(() => window.qaSettingsLocationReads), beforeTabOpen);
+    assert.equal(await mapViewport.count(), 0);
+    await get("nearby-location-toggle").click();
+    await get("nearby-location-input").fill("Betonitie 5, Helsinki");
+    await get("nearby-location-submit").click();
+    await get("nearby-street-map-address").waitFor();
+    assert.equal(await get("nearby-street-map-device").count(), 0);
+    await checkMapNumbers();
+    await get("nearby-street-map-status").waitFor({ state: "hidden" });
+    await get("tab-settings").click();
+    await get("tab-nearby").click();
+    await mapViewport.waitFor({ state: "hidden" });
+    assert.equal(await get("nearby-point-number-0").count(), 0);
     evidence.push({
       language,
       colorScheme,
@@ -733,6 +848,37 @@ try {
     console.log(
       `PASS ${language}/${colorScheme}: routes, source guide, offline barcode/cache, save, persistent language/delete`,
     );
+  }
+  if (!barcodeOnly) {
+    // Separate browser context so no previously decoded tile can satisfy a failed request.
+    const offlineMap = await browser.newContext({
+      permissions: ["geolocation"],
+      geolocation: { latitude: 60.24, longitude: 24.92, accuracy: 20 },
+    });
+    let blocked = 0;
+    try {
+      await offlineMap.addInitScript(() => {
+        localStorage.setItem("@kierratysappi/language/v1", "fi");
+        localStorage.setItem("@kierratysappi/automatic-location/v1", "true");
+      });
+      await offlineMap.route("**/*", (route) => {
+        if (route.request().url().startsWith(`${base}/`)) return route.continue();
+        if (route.request().url().startsWith("https://tile.openstreetmap.org/")) blocked++;
+        return route.abort();
+      });
+      const page = await offlineMap.newPage();
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${base}/nearby`);
+      await page.getByTestId("nearby-street-map-legacy").waitFor();
+      assert.equal(blocked, 0, "old GPS settings do not start sending map tile requests");
+      await page.getByTestId("nearby-find").click();
+      await page.getByText(/kartan osat eivät latautuneet/u).waitFor();
+      await page.getByTestId("nearby-point-0").waitFor();
+      assert.ok(blocked > 0 && blocked <= 12);
+      evidence.push({ offlineStreetMap: true, blocked, nearbyListAvailable: true });
+    } finally {
+      await offlineMap.close();
+    }
   }
   assert.deepEqual(errors, []);
 } finally {

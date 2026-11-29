@@ -248,7 +248,7 @@ const fi = {
     "Lajitteluohje perustuu ilmoitettuihin lähteisiin ja voi vaatia pakkauksen tarkistamista. Paikallinen jätehuolto ja pakkauksen vaarallisuusohjeet ovat etusijalla.",
   deleteLocalData: "Poista kaikki paikalliset tiedot",
   deleteLocalDataBody:
-    "Poistaa KeepItGreenin historian, kierrätysmerkinnät, materiaalimäärät, tuotevälimuistin, korjausmuistiinpanot ja käyttöasetukset, myös sijainnin ja osoitearvion asetukset, tältä laitteelta. Kielivalinta ja laitteen sovellusluvat eivät muutu.",
+    "Poistaa KeepItGreenin historian, kierrätysmerkinnät, materiaalimäärät, tuotevälimuistin, korjausmuistiinpanot ja käyttöasetukset, myös sijaintiasetukset, tältä laitteelta. Kielivalinta ja laitteen sovellusluvat eivät muutu.",
   deleteLocalDataConfirmTitle: "Poistetaanko kaikki paikalliset tiedot?",
   deleteLocalDataConfirmBody: "Toimintoa ei voi perua.",
   deleteLocalDataConfirmAction: "Poista tiedot",
@@ -499,7 +499,7 @@ const en: Record<keyof typeof fi, string> = {
     "Guidance is based on the cited sources and may require checking the package. Local waste-service and hazardous-product instructions take precedence.",
   deleteLocalData: "Delete all local data",
   deleteLocalDataBody:
-    "Removes KeepItGreen history, recycling records, material totals, the product cache, correction notes and preferences, including location and address estimates, from this device. Your language and device permissions are unchanged.",
+    "Removes KeepItGreen history, recycling records, material totals, the product cache, correction notes and preferences, including location settings, from this device. Your language and device permissions are unchanged.",
   deleteLocalDataConfirmTitle: "Delete all local data?",
   deleteLocalDataConfirmBody: "This action cannot be undone.",
   deleteLocalDataConfirmAction: "Delete data",

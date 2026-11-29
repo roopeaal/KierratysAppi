@@ -49,7 +49,7 @@ export function webSecurityHeaders(directory, environment = {}) {
       "default-src 'self'",
       `script-src 'self' ${[...hashes].join(" ")}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org",
+      "img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org https://tile.openstreetmap.org",
       "font-src 'self' data:",
       `connect-src ${[...connections].join(" ")}`,
       "media-src 'self' blob:",

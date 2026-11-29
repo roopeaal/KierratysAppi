@@ -5,13 +5,13 @@ export const releasePurposeText = {
     [camera]:
       "Kameralla voit lukea viivakoodeja ja tunnistaa esineitä. Kuvat käsitellään laitteellasi.",
     [location]:
-      "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Valinnainen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
+      "Sijainti auttaa löytämään lähimmät kierrätyspisteet ja kuntasi lajitteluohjeet. Automaattinen osoitearvio voi välittää sijaintisi laitteen karttapalvelulle.",
   },
   en: {
     [camera]:
       "Use the camera to scan barcodes and identify items. Photos are processed on your device.",
     [location]:
-      "Your location helps find nearby recycling points and municipal sorting guidance. Optional address estimates may share your location with your device’s map service.",
+      "Your location helps find nearby recycling points and municipal sorting guidance. Automatic address estimates may share your location with your device’s map service.",
   },
 };
 
