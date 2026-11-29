@@ -11,11 +11,7 @@ export const ConfidenceAssessmentSchema = z.object({
 });
 export type ConfidenceAssessment = z.infer<typeof ConfidenceAssessmentSchema>;
 
-const VERIFIED_STATUSES = new Set<VerificationStatus>([
-  "verified",
-  "manufacturer",
-  "user_confirmed",
-]);
+const VERIFIED_STATUSES = new Set<VerificationStatus>(["verified", "manufacturer"]);
 
 export function confidenceTier(
   score: number,
