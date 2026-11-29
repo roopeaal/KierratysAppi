@@ -80,14 +80,14 @@ describe("parseMaterialIdentificationCode", () => {
       expect(parseMaterialIdentificationCode(input).status).toBe("unrecognized");
     },
   );
-  
+
   it.each(["123", "2025", "1040"])(
-  "does not recognize a fragment inside digit-only input %j",
-  (input) => {
-    expect(parseMaterialIdentificationCode(input).status).toBe("unrecognized");
-  },
-);
-  
+    "does not recognize a fragment inside digit-only input %j",
+    (input) => {
+      expect(parseMaterialIdentificationCode(input).status).toBe("unrecognized");
+    },
+  );
+
   it("rejects an unknown abbreviation even when its number is otherwise defined", () => {
     expect(parseMaterialIdentificationCode("XYZ 5")).toEqual({
       status: "unrecognized",
