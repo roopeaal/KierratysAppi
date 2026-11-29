@@ -1,6 +1,6 @@
 # Testaus
 
-**29.11.2026 · kartta ja osoitearvio:** `pnpm validate` 2 312/2 312, `pnpm test:store` 16/16 ja FI/EN-selainarviointi läpäisivät samalla sovelluskoodilla. Selainkoe kattoi kartan ja suodattimen yhteisen listan, näkymän matalalla ruudulla, nuolipainikkeet sekä tiilivirheen listavarapolun. Kehitysallekirjoitettu iOS 0.1.0 (37) asennettiin iPhoneen ja käynnistettiin ilman Metroa; paketin FI/EN-lupatekstit, malliresurssit ja 13 tietosuojamanifestia tarkistettiin. Natiivin osoitearvion ja kartan kokonainen laitekoe, fyysinen Samsung sekä Expo Go -asiakaskoe ovat avoimia. Ei kauppajulkaisua. [Kauppaportit](../mobile/store/submission.md).
+**29.11.2026 · opas, tunnistus ja kartta:** FI/EN-selainkoe kattoi HSY:n offline-jätelajiselauksen, materiaalikoodin pikavalinnan, tiiviit otsikot, kartan vinon vedon ilman sivun vieritystä sekä lähdelinkin kartan yläpuolella. Paikallinen `pnpm validate` läpäisi 2 316 testiä. Kehitysallekirjoitettu iOS 0.1.0 (39) asennettiin ja käynnistettiin ilman Metroa; se ei sisällä uusinta vierityksen lukitusta tai lähdelinkin sijoittelua. Natiivi käyttökokeilu, fyysinen Samsung ja Expo Go ovat avoimia. Ei kauppajulkaisua. [Kauppaportit](../mobile/store/submission.md).
 
 ```sh
 pnpm validate

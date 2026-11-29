@@ -7,6 +7,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Keyboard, type ScrollView, StyleSheet, View } from "react-native";
+import { GuideCategoryBrowser } from "@/components/guide-category-browser";
 import { MaterialStudy } from "@/components/material-study";
 import { ObjectSortingFlowView } from "@/components/object-sorting-flow";
 import { RecyclingRecordAction } from "@/components/recycle-action";
@@ -71,6 +72,7 @@ export default function GuideScreen() {
   const itemMatches = searchGuideItems(invalid || material ? "" : query);
   const productMatches = searchBundledPackaging(invalid || material ? "" : query, language);
   const visibleMaterials = invalid ? [] : filterGuideMaterials(query, material);
+  const showCategoryBrowser = !query.trim() && !material && !invalid;
   const sourceMatches =
     guideLibrary && !invalid && !material && !itemMatches.exact && visibleMaterials.length === 0
       ? searchGuideLibrary(guideLibrary, query)
@@ -222,8 +224,16 @@ export default function GuideScreen() {
           ]}
           testID="guide-search-input"
         />
+        {showCategoryBrowser && (
+          <GuideCategoryBrowser
+            onNavigate={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
+          />
+        )}
         {!query.trim() && (
           <>
+            <AppText variant="heading" accessibilityRole="header">
+              {t("guidePackagingHeading")}
+            </AppText>
             <AppText variant="small" muted>
               {t("guideSearchHint")}
             </AppText>
@@ -382,7 +392,7 @@ export default function GuideScreen() {
           testID="guide-search-reset"
         />
       )}
-      {!(sourceAvailable && !region) && (
+      {!showCategoryBrowser && !(sourceAvailable && !region) && (
         <Paper>
           <SortingRegionPicker />
         </Paper>

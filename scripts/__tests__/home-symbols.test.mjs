@@ -7,7 +7,7 @@ import { inflateSync } from "node:zlib";
 
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const assetRoot = path.join(repositoryRoot, "mobile/app/assets/symbols");
-const names = [
+const homeNames = [
   "home-camera",
   "home-location",
   "home-recycling",
@@ -16,6 +16,7 @@ const names = [
   "tab-scan",
   "tab-settings",
 ];
+const names = [...homeNames, "material-code-arrows"];
 
 function readLocalAsset(filename) {
   const target = path.join(assetRoot, filename);
@@ -96,7 +97,7 @@ function decodeSymbolPng(filename) {
   return pixels;
 }
 
-test("seven original Home symbol pairs remain bounded local vector drawings and PNG exports", () => {
+test("Home and material-code symbol pairs remain bounded local vector drawings and PNG exports", () => {
   assert.deepEqual(
     readdirSync(assetRoot)
       .filter((filename) => /\.(?:svg|png)$/.test(filename))
@@ -121,7 +122,7 @@ test("seven original Home symbol pairs remain bounded local vector drawings and 
       assert.ok(svg.includes(`id="${reference.slice(1)}"`));
     }
   }
-  assert.ok(aggregateBytes < 64_000, `Seven source/export pairs total ${aggregateBytes} bytes`);
+  assert.ok(aggregateBytes < 64_000, `Symbol source/export pairs total ${aggregateBytes} bytes`);
 });
 
 test("native symbol exports are 192-pixel RGBA with transparent corners and visible geometry", () => {
@@ -183,7 +184,7 @@ test("ReferenceSymbol uses native static assets and remains purely decorative an
     "utf8",
   );
   assert.match(source, /import \{ Image \} from "react-native"/);
-  for (const name of names) {
+  for (const name of homeNames) {
     assert.ok(source.includes(`require("../../assets/symbols/${name}.png")`));
   }
   assert.equal((source.match(/require\(/g) ?? []).length, 7);

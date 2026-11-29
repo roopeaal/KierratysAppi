@@ -69,11 +69,13 @@ export function AppInput(
 export function Screen({
   children,
   scroll = true,
+  scrollEnabled = true,
   style,
   testID,
   scrollRef,
 }: PropsWithChildren<{
   readonly scroll?: boolean;
+  readonly scrollEnabled?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
   readonly scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
@@ -93,6 +95,7 @@ export function Screen({
       {scroll ? (
         <ScrollView
           ref={scrollRef}
+          scrollEnabled={scrollEnabled}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator
@@ -197,10 +200,14 @@ export function PageIntro({
           {eyebrow}
         </AppText>
       )}
-      <AppText variant={eyebrow ? "title" : "display"} accessibilityRole="header">
+      <AppText variant="title" accessibilityRole="header">
         {title}
       </AppText>
-      {body && <AppText muted>{body}</AppText>}
+      {body && (
+        <AppText variant="small" muted>
+          {body}
+        </AppText>
+      )}
       {caption && (
         <AppText variant="small" muted>
           {caption}
@@ -620,6 +627,7 @@ export function InlineLink({
 export const sharedStyles = StyleSheet.create({
   stack: { gap: spacing.md },
   tightStack: { gap: spacing.xs },
+  compactPaper: { padding: spacing.md, gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   grow: { flex: 1, minWidth: 0 },
 });
@@ -681,9 +689,9 @@ const styles = StyleSheet.create({
   pageIntro: {
     marginTop: spacing.xs,
     marginBottom: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.xs,
     paddingHorizontal: spacing.xxs,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   guidanceHeading: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xxs },
   documentSection: { borderTopWidth: 1, paddingVertical: 20, gap: spacing.sm },
@@ -697,10 +705,10 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
     borderBottomWidth: 1,
     minHeight: 60,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xxs,
   },
   navigationTile: {

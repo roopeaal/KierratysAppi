@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { streetMapLayout } from "../street-map";
+import { panStreetMap, streetMapLayout } from "../street-map";
 
 const place = { latitude: 60.24, longitude: 24.92 };
 const points = [
@@ -38,6 +38,29 @@ describe("street map layout", () => {
   it("never invents a device marker without a GPS result", () => {
     expect(streetMapLayout(points)?.device).toBeUndefined();
     expect(streetMapLayout([])).toBeNull();
+  });
+
+  it("pans horizontally in screen units and keeps the new center when zooming", () => {
+    const map = streetMapLayout([], 0, place);
+    if (!map) throw new Error("Expected a map for the location");
+    const shift = panStreetMap(0, 100, 400, map.zoom);
+    const panned = streetMapLayout([], 0, place, shift);
+    expect(panned?.device?.x).toBeCloseTo(75, 0);
+    expect(panned?.device?.y).toBe(map.device?.y);
+    expect(streetMapLayout([], 1, place, shift)?.device?.x).toBeCloseTo(100, 0);
+    expect(panStreetMap(shift, -100, 400, map.zoom)).toBe(0);
+    expect(panStreetMap(shift, 10, 0, map.zoom)).toBe(shift);
+  });
+
+  it("wraps tiles and markers across the antimeridian", () => {
+    const coordinates = { longitude: 180, latitude: 0 };
+    const map = streetMapLayout([], 0, coordinates);
+    if (!map) throw new Error("Expected a map at the antimeridian");
+    const shift = panStreetMap(0, -100, 400, map.zoom);
+    const panned = streetMapLayout([], 0, coordinates, shift);
+    expect(panned?.device?.x).toBeCloseTo(25, 0);
+    expect(panned?.tiles.some(({ url }) => url.includes("/65535/"))).toBe(true);
+    expect(panned?.tiles.some(({ url }) => url.includes("/0/"))).toBe(true);
   });
 
   it("still plots the real origin when a material filter has no results", () => {

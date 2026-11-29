@@ -6,6 +6,11 @@ ordinary camera/location/recycling/home metaphors; no downloaded icon path,
 third-party icon set, emoji, brand mark, product image or generated bitmap was
 copied. The existing leaf logo is unchanged.
 
+`material-code-arrows` is a separate original drawing of the three bent arrows
+in a packaging symbol, informed by the owner's `PP-logo-2` reference. Its
+transparent PNG is shown with app-rendered `05` and `PP` text. To rebuild this
+separate asset, render the SVG in Chromium at 192×192 on a transparent canvas.
+
 Continued and integrated October 29. Recycling was refined into three separate
 bent arrows with a transparent triangular center. All SVGs have source titles;
 the native PNG-consuming components hide decorative images. The reviewed

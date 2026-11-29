@@ -78,6 +78,9 @@ export const nearbyFi = {
   nearbyResult: "Lähimmät pisteet tällä sijaintiarviolla",
   nearbyGeneric: "Kierrätyspiste",
   nearbyStreetMapTitle: "Kierrätyspisteet kartalla",
+  nearbyStreetMapPanHint: "Vedä sivulle tai käytä vasenta ja oikeaa nuolinäppäintä.",
+  nearbyStreetMapPanLeft: "Siirrä näkymää vasemmalle",
+  nearbyStreetMapPanRight: "Siirrä näkymää oikealle",
   nearbyStreetMapPrivacy:
     "Kartta avautuu automaattisesti hakutuloksissa. OpenStreetMap saa kartta-alueen ja IP-osoitteesi. Tarkka sijaintimerkki piirretään laitteella.",
   nearbyStreetMapLegacy:
@@ -232,6 +235,9 @@ export const nearbyEn: Record<keyof typeof nearbyFi, string> = {
   nearbyResult: "Nearest points for this location estimate",
   nearbyGeneric: "Recycling point",
   nearbyStreetMapTitle: "Recycling points on the map",
+  nearbyStreetMapPanHint: "Drag sideways or use the left and right arrow keys.",
+  nearbyStreetMapPanLeft: "Move view left",
+  nearbyStreetMapPanRight: "Move view right",
   nearbyStreetMapPrivacy:
     "The map appears automatically with search results. OpenStreetMap receives the map area and your IP address. Your exact location marker is drawn on your device.",
   nearbyStreetMapLegacy:

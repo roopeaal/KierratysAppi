@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { IconDisc } from "@/components/home-elements";
-import { BarcodeMark } from "@/components/packaging-mark";
+import { BarcodeMark, MaterialCodeMark } from "@/components/packaging-mark";
 import { TactilePressable as Pressable } from "@/components/tactile-pressable";
 import {
   ActionRow,
@@ -36,7 +36,7 @@ export default function IdentifyScreen() {
     <Screen testID="identify-screen">
       <PageHeader onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       <PageIntro title={t("identifyTitle")} body={t("identifyBody")} />
-      <View style={sharedStyles.stack}>
+      <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("identifyScanAction")}
@@ -67,13 +67,13 @@ export default function IdentifyScreen() {
           </View>
           {!stackScan && <Chevron color={fieldGuide.onFeature} />}
         </Pressable>
-        <Paper>
+        <Paper style={sharedStyles.compactPaper}>
           <ActionRow
-            label={t("identifyManualAction")}
-            detail={t("identifyManualDetail")}
-            leading={stackScan ? undefined : <IconDisc kind="manual" compact />}
-            onPress={() => router.push("/manual")}
-            testID="identify-manual-action"
+            label={t("identifyMaterialCodeAction")}
+            detail={t("identifyMaterialCodeDetail")}
+            leading={<MaterialCodeMark />}
+            onPress={() => router.push("/material-code")}
+            testID="identify-material-code-action"
           />
           <ActionRow
             label={t("identifyPhotoAction")}
@@ -89,16 +89,17 @@ export default function IdentifyScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { gap: spacing.sm },
   scanAction: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    minHeight: 124,
-    padding: 20,
+    gap: spacing.sm,
+    minHeight: 104,
+    padding: spacing.md,
     borderWidth: 2,
     borderRadius: radius.lg,
   },
   scanStack: { flexDirection: "column", alignItems: "flex-start" },
   scanCopy: { minWidth: 0, flexShrink: 1, gap: spacing.xs },
-  scanTitle: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.5 },
+  scanTitle: { fontSize: 20, lineHeight: 25, fontWeight: "700", letterSpacing: -0.5 },
 });

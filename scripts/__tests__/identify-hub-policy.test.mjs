@@ -35,22 +35,23 @@ test("Home's combined recognition action opens Identify, not a camera or upload 
   );
 });
 
-test("Home retains direct barcode access and Identify owns the labelled manual fallback", () => {
+test("Home retains direct barcode access and Scan keeps manual entry with or without camera access", () => {
   const home = screen("index");
   const scan = control(home, "Pressable", "home-scan-action");
   assert.match(scan, /onPress=\{\(\) => router\.push\("\/scan"\)\}/);
   assert.match(scan, /accessibilityRole="button"/);
   assert.match(scan, /accessibilityLabel=\{t\(/);
   assert.doesNotMatch(home, /home-manual-action|router\.push\("\/manual"\)/);
-  const manual = control(screen("identify"), "ActionRow", "identify-manual-action");
-  assert.match(manual, /onPress=\{\(\) => router\.push\("\/manual"\)\}/);
-  assert.match(manual, /label=\{t\("identifyManualAction"\)\}/);
-  assert.match(manual, /detail=\{t\("identifyManualDetail"\)\}/);
+  assert.doesNotMatch(screen("identify"), /router\.push\("\/manual"\)/u);
+  for (const mode of ["permission", "camera"]) {
+    const manual = control(screen("scan"), "Button", `scanner-${mode}-manual-action`);
+    assert.match(manual, /onPress=\{\(\) => router\.replace\("\/manual"\)\}/);
+  }
 });
 
-test("Identify prioritizes barcode, then manual entry, then local AI photo recognition", () => {
+test("Identify prioritizes barcode, then material code, then local AI photo recognition", () => {
   const identify = screen("identify");
-  const ids = ["identify-scan-action", "identify-manual-action", "identify-photo-action"];
+  const ids = ["identify-scan-action", "identify-material-code-action", "identify-photo-action"];
   const positions = ids.map((id) => identify.indexOf(`testID="${id}"`));
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual(
@@ -59,7 +60,7 @@ test("Identify prioritizes barcode, then manual entry, then local AI photo recog
   );
   for (const [index, [method, path]] of [
     ["scan", "scan"],
-    ["manual", "manual"],
+    ["materialCode", "material-code"],
     ["photo", "local-photo"],
   ].entries()) {
     const action = control(identify, index === 0 ? "Pressable" : "ActionRow", ids[index]);
@@ -72,6 +73,7 @@ test("Identify prioritizes barcode, then manual entry, then local AI photo recog
   assert.match(primary, /accessibilityHint=\{t\("identifyScanDetail"\)\}/);
   assert.match(primary, /onFocus=/);
   assert.match(primary, /onBlur=/);
+  assert.match(identify, /detail=\{t\("identifyMaterialCodeDetail"\)\}/);
   assert.match(identify, /detail=\{t\("identifyPhotoDetail"\)\}/);
   assert.doesNotMatch(identify, /isExpoGoHost|manualOnly|networkDetail/);
 });
@@ -123,7 +125,7 @@ test("FI and EN name all three actual methods and preserve an AI uncertainty dis
         "identifyTitle",
         "identifyBody",
         "identifyScanAction",
-        "identifyManualAction",
+        "identifyMaterialCodeAction",
         "identifyPhotoAction",
         "identifyScanDetail",
         "identifyPhotoDetail",
@@ -141,7 +143,10 @@ test("FI and EN name all three actual methods and preserve an AI uncertainty dis
       language === "fi" ? /viivakoodi.*tekoäly/i : /barcode.*AI/i,
     );
     assert.match(messages.identifyScanAction, language === "fi" ? /viivakoodi/i : /barcode/i);
-    assert.match(messages.identifyManualAction, language === "fi" ? /käsin/i : /manually/i);
+    assert.match(
+      messages.identifyMaterialCodeAction,
+      language === "fi" ? /materiaalikoodi/i : /material code/i,
+    );
     assert.match(messages.identifyPhotoAction, language === "fi" ? /tekoäly/i : /AI/i);
     assert.match(
       messages.identifyPhotoDetail,

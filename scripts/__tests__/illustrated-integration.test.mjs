@@ -105,7 +105,7 @@ test("new root pages lead to current camera/privacy/history routes, not old acco
     assert.doesNotMatch(source, /fetch\(|activitySummary|activityPoints|\/profile|\/map/);
   }
   const identify = readFileSync("mobile/app/src/app/identify.tsx", "utf8");
-  for (const path of ["scan", "manual", "local-photo"])
+  for (const path of ["scan", "material-code", "local-photo"])
     assert.ok(identify.includes(`router.push("/${path}")`));
   assert.doesNotMatch(
     readFileSync("mobile/app/src/app/local-photo.tsx", "utf8"),

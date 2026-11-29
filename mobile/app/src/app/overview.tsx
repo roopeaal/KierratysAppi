@@ -761,9 +761,9 @@ function ConfirmationPanel({
 }
 
 const styles = StyleSheet.create({
-  sections: { gap: spacing.lg },
+  sections: { gap: spacing.md },
   totalBlock: { gap: spacing.xs },
-  total: { fontSize: 48, lineHeight: 58, letterSpacing: -1.5 },
+  total: { fontSize: 42, lineHeight: 50, letterSpacing: -1.2 },
   longTotal: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
   activity: { borderTopWidth: 1, paddingTop: spacing.md, gap: spacing.sm },
   activityTotal: { flexShrink: 1, textAlign: "right" },

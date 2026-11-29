@@ -1,6 +1,6 @@
 # Current state
 
-- **29 Nov source update:** Location shows OpenStreetMap tiles above the numbered, filtered results and native address estimates under the foreground location grant. Existing GPS settings require a refresh with disclosure before the new map can load. Tile viewport and IP go to OpenStreetMap; exact markers stay on device. Current checks and limits: [testing](../testing.md) and [store handoff](../../mobile/store/submission.md).
+- **29 Nov source update:** Location supports horizontal map drag without scrolling the page, with OpenStreetMap credit above the map. The guide adds offline HSY category browsing for matching municipalities, and Identify adds a material-code shortcut. Secondary screens use tighter spacing. Tile viewport and IP go to OpenStreetMap; exact markers stay on device. See [testing](../testing.md) and [store handoff](../../mobile/store/submission.md).
 
 - Assessment includes the licensed 93-code offline packaging catalogue. 92 codes have at least one destination (215 of 223 listed parts). Three overlap separately reviewed Saarioinen observations and keep priority; the separately reviewed deposit code brings the total to 93 codes with at least one bundled destination. Community observations are unverified and partial; the independent benchmark was not imported.
 

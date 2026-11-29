@@ -91,7 +91,7 @@ export default function SettingsScreen() {
       <PageHeader onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       <PageIntro title={t("settingsTitle")} />
       <View style={sharedStyles.stack}>
-        <Paper>
+        <Paper style={sharedStyles.compactPaper}>
           <AppText variant="heading" accessibilityRole="header">
             {t("settingsLanguage")}
           </AppText>
@@ -134,7 +134,7 @@ export default function SettingsScreen() {
           </View>
           {storageError && <AppText accessibilityRole="alert">{t("languageSaveError")}</AppText>}
         </Paper>
-        <Paper>
+        <Paper style={sharedStyles.compactPaper}>
           <AppText variant="heading" accessibilityRole="header">
             {t("nearbyAutomaticTitle")}
           </AppText>
@@ -192,7 +192,7 @@ export default function SettingsScreen() {
             />
           )}
         </Paper>
-        <Paper>
+        <Paper style={sharedStyles.compactPaper}>
           <ActionRow
             label={t("overviewTitle")}
             detail={t("overviewHomeDetail")}

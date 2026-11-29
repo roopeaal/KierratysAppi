@@ -170,8 +170,9 @@ try {
   await page.getByTestId("tab-nearby").click();
   await page.getByTestId("nearby-screen").waitFor();
   await page.getByTestId("tab-identify").click();
-  await page.getByTestId("identify-manual-action").click();
-  await page.getByTestId("manual-gtin-input").waitFor();
+  await page.getByTestId("identify-material-code-action").click();
+  await page.waitForURL((url) => url.pathname === "/material-code");
+  await page.getByPlaceholder("05 PP").waitFor();
   for (const [id, path] of [
     ["overview", "overview"],
     ["history", "history"],

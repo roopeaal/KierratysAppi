@@ -5,6 +5,14 @@ export const streetMapSize = { width: 512, height: 512 };
 export const streetMapZoom = { min: 5, max: 17 };
 const mercatorLimit = 85.05112878;
 const tileOrigin = "https://tile.openstreetmap.org";
+const wrap = (value: number, period: number) => ((value % period) + period) % period;
+
+// Horizontal shift is stored as a fraction of the world, so zoom keeps the same center.
+export function panStreetMap(current: number, dx: number, width: number, zoom: number) {
+  if (!Number.isFinite(dx) || !Number.isFinite(width) || width <= 0) return current;
+  const fraction = Math.max(-1, Math.min(1, dx / width));
+  return wrap(current - (fraction * streetMapSize.width) / (tileSize * 2 ** zoom) + 0.5, 1) - 0.5;
+}
 
 type Position = { x: number; y: number };
 export type StreetTile = {
@@ -27,6 +35,7 @@ export function streetMapLayout(
   coordinates: readonly Coordinates[],
   zoomOffset = 0,
   device?: Coordinates,
+  horizontalShift = 0,
 ) {
   if ((!coordinates.length && !device) || coordinates.length > 11) return null;
   const points = coordinates.map(project);
@@ -49,7 +58,8 @@ export function streetMapLayout(
   const count = 2 ** zoom;
   const world = count * tileSize;
   // Snap the viewport origin to whole pixels so neighboring tiles share exact edges.
-  const left = Math.round(((minX + maxX) * world - streetMapSize.width) / 2);
+  const centerX = wrap((minX + maxX) / 2 + horizontalShift, 1) * world;
+  const left = Math.round(centerX - streetMapSize.width / 2);
   const top = Math.round(((minY + maxY) * world - streetMapSize.height) / 2);
   const tiles: StreetTile[] = [];
   for (
@@ -64,7 +74,7 @@ export function streetMapLayout(
     ) {
       if (ty < 0 || ty >= count) continue;
       tiles.push({
-        url: `${tileOrigin}/${zoom}/${((tx % count) + count) % count}/${ty}.png`,
+        url: `${tileOrigin}/${zoom}/${wrap(tx, count)}/${ty}.png`,
         left: ((tx * tileSize - left) * 100) / streetMapSize.width,
         top: ((ty * tileSize - top) * 100) / streetMapSize.height,
         width: (tileSize * 100) / streetMapSize.width,
@@ -72,9 +82,13 @@ export function streetMapLayout(
       });
     }
   }
-  const toViewport = ({ x, y }: Position) => ({
-    x: ((x * world - left) * 100) / streetMapSize.width,
-    y: ((y * world - top) * 100) / streetMapSize.height,
-  });
+  const toViewport = ({ x, y }: Position) => {
+    const relativeX = x * world - (left + streetMapSize.width / 2);
+    const closestX = wrap(relativeX + world / 2, world) - world / 2;
+    return {
+      x: 50 + (closestX * 100) / streetMapSize.width,
+      y: ((y * world - top) * 100) / streetMapSize.height,
+    };
+  };
   return { zoom, initial, tiles, points: points.map(toViewport), device: user && toViewport(user) };
 }

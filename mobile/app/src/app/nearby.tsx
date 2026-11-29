@@ -78,18 +78,19 @@ export default function NearbyScreen() {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Fit the square before the bottom navigation, while leaving room for the
-  // screen header and the full-height, horizontally scrollable filter row.
+  // header, material filter and above-map attribution link.
   const navigationSpace = navigationUsesTwoRows(width, fontScale) ? 150 : 82;
   const mapSideLimit = Math.max(
     160,
     Math.floor(
-      height - insets.top - insets.bottom - navigationSpace - 214 * Math.max(1, fontScale),
+      height - insets.top - insets.bottom - navigationSpace - 278 * Math.max(1, fontScale),
     ),
   );
   const { consumeSearchRequest } = useNearbySearch();
   const [state, setState] = useState<State>({ status: "idle" });
   const [filter, setFilter] = useState<NearbyFilter>("all");
   const [missingOpen, setMissingOpen] = useState(false);
+  const [mapGestureActive, setMapGestureActive] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -258,7 +259,11 @@ export default function NearbyScreen() {
     state.status === "ready" &&
     (state.origin.kind === "address" || streetMapEnabled === true);
   return (
-    <Screen testID="nearby-screen" style={styles.screen}>
+    <Screen
+      testID="nearby-screen"
+      style={styles.screen}
+      scrollEnabled={!showMap || !mapGestureActive}
+    >
       <PageHeader
         onBack={() => {
           clear();
@@ -342,6 +347,7 @@ export default function NearbyScreen() {
             <NearbyStreetMap
               key={`${filter}:${missingOpen}`}
               sideLimit={mapSideLimit}
+              onGestureActive={setMapGestureActive}
               results={mapPoints}
               origin={
                 state.origin.coordinates

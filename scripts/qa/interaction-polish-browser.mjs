@@ -126,7 +126,7 @@ try {
     await page.screenshot({ path: `${out}/${name}-home.png` });
     await touch("tab-identify", "touchEnd");
     await expect(page.getByTestId("identify-screen")).toBeVisible();
-    await touch("identify-manual-action");
+    await touch("identify-material-code-action");
     await page.screenshot({ path: `${out}/${name}-identify.png` });
 
     await route("/nearby", "nearby-screen");

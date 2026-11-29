@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
-import { MaterialStudy, paperTints } from "./material-study";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { useAppTheme } from "@/theme/tokens";
+import { MaterialStudy, paperTints } from "./material-study";
+
+const materialCodeArrows = require("../../assets/symbols/material-code-arrows.png");
 
 /** Original, decorative linework, not an encoded/scannable product barcode. */
 export function BarcodeMark({
@@ -32,6 +34,30 @@ export function BarcodeMark({
   );
 }
 
+/** Example packaging mark, used decoratively beside the material-code action. */
+export function MaterialCodeMark() {
+  const { palette } = useAppTheme();
+  return (
+    <View
+      testID="identify-material-code-mark"
+      style={[styles.codeBadge, { backgroundColor: palette.pineSoft }]}
+    >
+      <View style={styles.codeTriangle}>
+        <Image
+          source={materialCodeArrows}
+          style={[styles.codeArrows, { tintColor: palette.textPrimary }]}
+        />
+        <Text allowFontScaling={false} style={[styles.codeNumber, { color: palette.textPrimary }]}>
+          05
+        </Text>
+      </View>
+      <Text allowFontScaling={false} style={[styles.codeLetters, { color: palette.textPrimary }]}>
+        PP
+      </Text>
+    </View>
+  );
+}
+
 export function PackagingMark({ material }: { readonly material?: string }) {
   const { palette } = useAppTheme();
   const known =
@@ -58,6 +84,11 @@ export function PackagingMark({ material }: { readonly material?: string }) {
 const styles = StyleSheet.create({
   barcode: { width: 64, height: 46, alignItems: "center", justifyContent: "center" },
   large: { width: 78, height: 62 },
+  codeBadge: { width: 44, height: 46, borderRadius: 12, alignItems: "center", paddingTop: 2 },
+  codeTriangle: { width: 32, height: 32, alignItems: "center" },
+  codeArrows: { position: "absolute", width: 32, height: 32 },
+  codeNumber: { fontSize: 11, lineHeight: 13, fontWeight: "700", marginTop: 11 },
+  codeLetters: { fontSize: 10, lineHeight: 13, fontWeight: "700" },
   bars: { flexDirection: "row", gap: 3, alignItems: "center" },
   corner: { position: "absolute", width: 12, height: 12 },
   topLeft: { top: 0, left: 0, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 5 },

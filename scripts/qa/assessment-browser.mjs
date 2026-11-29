@@ -222,6 +222,22 @@ try {
         if (marker) await get(marker).waitFor();
         else await page.getByRole("heading").first().waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.lang), language);
+        if (["/identify", "/settings", "/guide", "/nearby", "/overview"].includes(route)) {
+          const title = page.getByRole("heading").first();
+          assert.equal(
+            await title.evaluate((element) => getComputedStyle(element).fontSize),
+            "26px",
+          );
+        }
+        if (route === "/identify") {
+          const scan = await get("identify-scan-action").boundingBox();
+          assert.ok(scan && scan.height >= 44);
+          const detail = get("identify-material-code-action").getByText(/05 PP/u);
+          assert.equal(
+            await detail.evaluate((element) => getComputedStyle(element).fontSize),
+            "14px",
+          );
+        }
         if (route === "/legal") {
           const licences = page.getByRole("button", {
             name: language === "fi" ? "Kirjasinten lisenssit" : "Font licences",
@@ -331,6 +347,11 @@ try {
       await get("packaging-missing-result").waitFor();
       assert.equal(await get("sorting-result-resolved").count(), 0);
       await recordUnknownMaterial(1);
+      await page.goto(`${base}/guide`);
+      await get("guide-browse-toggle").click();
+      await get("guide-browse-region-note").waitFor();
+      assert.equal(await get("guide-browse-category-181").count(), 0);
+      assert.equal(await get("source-guide-result").count(), 0);
       // A source-backed HSY query must require a matching municipality, not guess.
       await page.goto(
         base +
@@ -353,6 +374,35 @@ try {
       });
       await inspect("hsy-offline-source");
       await recordUnknownMaterial(2);
+      await page.goto(`${base}/guide`);
+      const beforeBrowse = remoteRequests;
+      const browse = get("guide-category-browser");
+      await browse.getByTestId("guide-browse-toggle").click();
+      await browse.getByTestId("sorting-region-manual").click();
+      await browse.getByTestId("sorting-region-input").fill("Vantaa");
+      await browse.getByTestId("sorting-region-092").click();
+      const bio = browse.getByTestId("guide-browse-category-181");
+      await bio.click();
+      const items = browse.locator('[data-testid^="guide-browse-item-"]');
+      assert.equal(await items.count(), 12);
+      await browse.getByTestId("guide-browse-more").click();
+      assert.equal(await items.count(), 24);
+      const firstItem = await items.first().innerText();
+      await items.first().click();
+      assert.equal(await browse.getByTestId("source-guide-title").innerText(), firstItem);
+      assert.match(await browse.getByTestId("source-guide-result").innerText(), /FI-HSY/u);
+      await inspect("hsy-category-browse");
+      await browse.getByTestId("guide-browse-back").click();
+      assert.equal(await items.count(), 24);
+      await browse.getByTestId("guide-browse-back").click();
+      await bio.waitFor();
+      await browse.getByTestId("sorting-region-manual").click();
+      await browse.getByTestId("sorting-region-input").fill("Turku");
+      await browse.getByTestId("sorting-region-853").click();
+      await browse.getByTestId("guide-browse-region-note").waitFor();
+      assert.equal(await bio.count(), 0);
+      assert.equal(await browse.getByTestId("source-guide-result").count(), 0);
+      assert.equal(remoteRequests, beforeBrowse);
       await page.goto(base + "/guide?material=plastic");
       const general = get("guide-section-plastic");
       await general.getByText(/fi-rinki-/).waitFor();
@@ -392,7 +442,21 @@ try {
     }
     await page.goto(base + "/");
     await get("home-identify-action").click();
-    await get("identify-manual-action").click();
+    const codeMark = get("identify-material-code-mark");
+    await codeMark.getByText("05", { exact: true }).waitFor();
+    await codeMark.getByText("PP", { exact: true }).waitFor();
+    await codeMark.locator("img").evaluate((image) => image.decode());
+    assert.equal(await codeMark.evaluate((mark) => !!mark.closest('[aria-hidden="true"]')), true);
+    await get("identify-material-code-action").click();
+    const materialCode = page.getByPlaceholder("05 PP");
+    await materialCode.fill("05 PP");
+    await page
+      .getByRole("button", { name: language === "fi" ? "Tarkista koodi" : "Check code" })
+      .click();
+    await get("material-code-result").getByText("PP 5", { exact: true }).first().waitFor();
+    await page.goBack();
+    await get("identify-scan-action").click();
+    await get("scanner-permission-manual-action").click();
     await get("manual-gtin-input").fill("123");
     await get("manual-submit-action").click();
     assert.equal(await get("manual-entry-screen").count(), 1);
@@ -717,7 +781,8 @@ try {
     assert.ok(tileRequests > 0 && tileRequests <= 12);
     assert.equal(await get("nearby-street-map-toggle").count(), 0);
     assert.equal(await mapViewport.getByTestId("nearby-street-map-credit").count(), 0);
-    await map.getByTestId("nearby-street-map-credit").waitFor();
+    const credit = map.getByTestId("nearby-street-map-credit");
+    await credit.waitFor();
     const dimensions = await mapViewport.boundingBox();
     assert.ok(dimensions && Math.abs(dimensions.width - dimensions.height) <= 1);
     await page.setViewportSize({ width, height: 667 });
@@ -761,6 +826,7 @@ try {
           text: button.textContent?.trim(),
           x: button.getBoundingClientRect().x,
           y: button.getBoundingClientRect().y,
+          width: button.getBoundingClientRect().width,
           height: button.getBoundingClientRect().height,
         })),
       ),
@@ -771,6 +837,19 @@ try {
     );
     assert.ok(mapControls.every(({ y, height }) => y === mapControls[0].y && height >= 44));
     assert.ok(mapControls[0].x < mapControls[1].x && mapControls[1].x < mapControls[2].x);
+    const mapBounds = await mapViewport.boundingBox();
+    const creditBounds = await credit.boundingBox();
+    const cardBounds = await map.getByTestId("nearby-street-map-card").boundingBox();
+    const [plus, , minus] = mapControls;
+    assert.ok(mapBounds);
+    assert.ok(cardBounds && creditBounds);
+    assert.ok(creditBounds.height >= 44);
+    assert.ok(Math.abs(cardBounds.y - (creditBounds.y + creditBounds.height)) <= 1);
+    assert.ok(mapBounds.y >= cardBounds.y && mapBounds.y - cardBounds.y <= 2);
+    assert.ok(Math.abs(creditBounds.x - mapBounds.x) <= 1);
+    assert.ok(Math.abs(plus.x - mapBounds.x) <= 1);
+    assert.ok(Math.abs(minus.x + minus.width - (mapBounds.x + mapBounds.width)) <= 1);
+    assert.ok(mapControls.every(({ width }) => width >= 44 && Math.abs(width - plus.width) <= 1));
     const checkMapNumbers = async () => {
       const numbers = get("nearby-result").locator('[data-testid^="nearby-point-number-"]');
       const pins = map.locator('[data-testid^="nearby-street-map-pin-"]');
@@ -790,6 +869,53 @@ try {
       );
     };
     await checkMapNumbers();
+    const reset = get("nearby-street-map-reset");
+    const firstPin = get("nearby-street-map-pin-0");
+    const pinLeft = () => firstPin.evaluate((pin) => pin.style.left);
+    const centered = await pinLeft();
+    await mapViewport.press("ArrowRight");
+    await reset.and(page.locator("button:enabled")).waitFor();
+    await reset.click();
+    assert.equal(await pinLeft(), centered);
+    await mapViewport.scrollIntoViewIfNeeded();
+    assert.equal(
+      await mapViewport.evaluate((element) => getComputedStyle(element).touchAction),
+      "none",
+    );
+    assert.notEqual(
+      await credit.evaluate((element) => getComputedStyle(element).touchAction),
+      "none",
+    );
+    const dragBounds = await mapViewport.boundingBox();
+    assert.ok(dragBounds);
+    const x = Math.round(dragBounds.x + dragBounds.width * 0.45);
+    const y = Math.round(dragBounds.y + dragBounds.height * 0.5);
+    const client = await context.newCDPSession(page);
+    try {
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (const [dx, dy] of [
+        [12, 0],
+        [24, -20],
+        [36, -46],
+      ]) {
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x + dx, y: y + dy }],
+        });
+      }
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally {
+      await client.detach();
+    }
+    await reset.and(page.locator("button:enabled")).waitFor();
+    const afterDrag = await mapViewport.boundingBox();
+    assert.ok(afterDrag && Math.abs(afterDrag.y - dragBounds.y) <= 1);
+    assert.notEqual(await pinLeft(), centered);
+    await reset.click();
+    assert.equal(await pinLeft(), centered);
     await get("nearby-filter-electronics").click();
     await get("nearby-street-map-pin-0").waitFor();
     await checkMapNumbers();
