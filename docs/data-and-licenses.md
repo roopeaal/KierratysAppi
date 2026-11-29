@@ -15,6 +15,12 @@
   Riveistä säilytetään vain yksilöitävät osat, joiden materiaalimerkintä
   tukee ohjetta. Paperi- tai kartonkiosan muotoa ei arvata. Panttiepäilyt,
   ristiriitaiset lähteet ja erillinen vertailujoukko eivät kuulu lisäaineistoon.
+  Molempien havaintoaineistojen tietokanta- ja sisältölisenssit sallivat
+  uudelleenkäytön ilmoitetuin ODbL/DbCL-ehdoin; attribuutio ja mahdolliset
+  share-alike-velvoitteet säilytetään. Lisenssi ei varmista tuotteen tietyn
+  variantin pakkausta eikä tee osaluettelosta täydellistä. Havaintojen
+  `partial`- ja `community`-tila säilyy erillään yksittäin tarkistetuista
+  varianteista.
   Rajaus ja lähteiden tarkistussummat: [tuontiskripti](../scripts/data/stage-assessment-packaging.py).
 - **Tarkistetut pakkaushavainnot:** `6415600502078`, Coca-Cola Zero Sugar,
   1,5 l pantillinen muovipullo, tarkistettu 2026-11-19
