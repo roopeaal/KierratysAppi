@@ -178,7 +178,9 @@ export function parseMaterialIdentificationCode(input: string): MaterialCodePars
   }
 
   const normalizedInput = normalizeInput(trimmed);
-  const allNumbers = [...normalizedInput.matchAll(/\d{1,2}/gu)].map((match) => Number(match[0]));
+  const allNumbers = [...normalizedInput.matchAll(/(?<!\d)\d{1,2}(?!\d)/gu)].map(
+  (match) => Number(match[0]),
+  );
   const abbreviations = unique(
     [...normalizedInput.matchAll(abbreviationPattern)].map((match) => match[1]),
   );
