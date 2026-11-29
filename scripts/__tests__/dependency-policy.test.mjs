@@ -35,6 +35,19 @@ test("Expo compatibility remains a mandatory CI gate without package exclusions"
   );
 });
 
+test("pull request dependency review audits the lockfile without GitHub dependency graph", async () => {
+  const workflow = await readFile(
+    new URL("../../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const dependencyReviewJob = workflow.slice(workflow.indexOf("  dependency-review:"));
+
+  assert.notEqual(workflow.indexOf("  dependency-review:"), -1);
+  assert.match(dependencyReviewJob, /pnpm install --frozen-lockfile/u);
+  assert.match(dependencyReviewJob, /run: pnpm security:audit(?:\r?\n|$)/u);
+  assert.doesNotMatch(dependencyReviewJob, /actions\/dependency-review-action/u);
+});
+
 test("Windows regression also exports all platform bundles without claiming native builds", async () => {
   const workflow = await readFile(
     new URL("../../.github/workflows/windows-browser-recognition.yml", import.meta.url),
