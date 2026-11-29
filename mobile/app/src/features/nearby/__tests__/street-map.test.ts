@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { panStreetMap, streetMapLayout } from "../street-map";
+import { noStreetMapShift, panStreetMap, streetMapLayout } from "../street-map";
 
 const place = { latitude: 60.24, longitude: 24.92 };
 const points = [
@@ -40,23 +40,45 @@ describe("street map layout", () => {
     expect(streetMapLayout([])).toBeNull();
   });
 
-  it("pans horizontally in screen units and keeps the new center when zooming", () => {
+  it("pans on both axes and keeps the new center when zooming", () => {
     const map = streetMapLayout([], 0, place);
     if (!map) throw new Error("Expected a map for the location");
-    const shift = panStreetMap(0, 100, 400, map.zoom);
+    const pan = (current: { x: number; y: number }, x: number, y: number, width = 400) =>
+      panStreetMap(current, { x, y }, width, map.zoom, map.fitCenterY);
+    const shift = pan(noStreetMapShift, 100, -50);
     const panned = streetMapLayout([], 0, place, shift);
     expect(panned?.device?.x).toBeCloseTo(75, 0);
-    expect(panned?.device?.y).toBe(map.device?.y);
+    expect(panned?.device?.y).toBeCloseTo(37.5, 0);
     expect(streetMapLayout([], 1, place, shift)?.device?.x).toBeCloseTo(100, 0);
-    expect(panStreetMap(shift, -100, 400, map.zoom)).toBe(0);
-    expect(panStreetMap(shift, 10, 0, map.zoom)).toBe(shift);
+    expect(streetMapLayout([], 1, place, shift)?.device?.y).toBeCloseTo(25, 0);
+    expect(pan(shift, -100, 50)).toEqual(noStreetMapShift);
+    expect(pan(shift, 10, 0, 0)).toBe(shift);
+  });
+
+  it("clamps vertical panning at both edges without requesting out-of-range tiles", () => {
+    for (const [latitude, dy] of [
+      [85, 512],
+      [-85, -512],
+    ] as const) {
+      const pole = { latitude, longitude: 24 };
+      const map = streetMapLayout([], -30, pole);
+      if (!map) throw new Error("Expected a polar map");
+      const shift = panStreetMap(noStreetMapShift, { x: 0, y: dy }, 512, map.zoom, map.fitCenterY);
+      const panned = streetMapLayout([], -30, pole, shift);
+      const edge = dy > 0 ? 0 : 31;
+      expect(panned?.tiles.some(({ url }) => url.endsWith(`/${edge}.png`))).toBe(true);
+      expect(panned?.tiles.every(({ url }) => /\/(?:[0-9]|[12]\d|3[01])\.png$/u.test(url))).toBe(
+        true,
+      );
+      expect(panStreetMap(shift, { x: 0, y: dy }, 512, map.zoom, map.fitCenterY)).toEqual(shift);
+    }
   });
 
   it("wraps tiles and markers across the antimeridian", () => {
     const coordinates = { longitude: 180, latitude: 0 };
     const map = streetMapLayout([], 0, coordinates);
     if (!map) throw new Error("Expected a map at the antimeridian");
-    const shift = panStreetMap(0, -100, 400, map.zoom);
+    const shift = panStreetMap(noStreetMapShift, { x: -100, y: 0 }, 400, map.zoom, map.fitCenterY);
     const panned = streetMapLayout([], 0, coordinates, shift);
     expect(panned?.device?.x).toBeCloseTo(25, 0);
     expect(panned?.tiles.some(({ url }) => url.includes("/65535/"))).toBe(true);

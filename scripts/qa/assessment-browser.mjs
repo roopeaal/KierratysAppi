@@ -875,13 +875,20 @@ try {
     };
     await checkMapNumbers();
     const reset = get("nearby-street-map-reset");
-    const firstPin = get("nearby-street-map-pin-0");
-    const pinLeft = () => firstPin.evaluate((pin) => pin.style.left);
-    const centered = await pinLeft();
+    const position = () =>
+      get("nearby-street-map-device").evaluate((pin) => ({ x: pin.style.left, y: pin.style.top }));
+    const centered = await position();
     await mapViewport.press("ArrowRight");
     await reset.and(page.locator("button:enabled")).waitFor();
     await reset.click();
-    assert.equal(await pinLeft(), centered);
+    assert.deepEqual(await position(), centered);
+    await mapViewport.press(Number.parseFloat(centered.y) < 50 ? "ArrowUp" : "ArrowDown");
+    await reset.and(page.locator("button:enabled")).waitFor();
+    const vertical = await position();
+    assert.equal(vertical.x, centered.x);
+    assert.notEqual(vertical.y, centered.y);
+    await reset.click();
+    assert.deepEqual(await position(), centered);
     await mapViewport.scrollIntoViewIfNeeded();
     assert.equal(
       await mapViewport.evaluate((element) => getComputedStyle(element).touchAction),
@@ -895,6 +902,8 @@ try {
     assert.ok(dragBounds);
     const x = Math.round(dragBounds.x + dragBounds.width * 0.45);
     const y = Math.round(dragBounds.y + dragBounds.height * 0.5);
+    const xDirection = Number.parseFloat(centered.x) < 50 ? 1 : -1;
+    const yDirection = Number.parseFloat(centered.y) < 50 ? 1 : -1;
     const client = await context.newCDPSession(page);
     try {
       await client.send("Input.dispatchTouchEvent", {
@@ -902,13 +911,13 @@ try {
         touchPoints: [{ x, y }],
       });
       for (const [dx, dy] of [
-        [12, 0],
-        [24, -20],
-        [36, -46],
+        [0, 12],
+        [12, 24],
+        [24, 36],
       ]) {
         await client.send("Input.dispatchTouchEvent", {
           type: "touchMove",
-          touchPoints: [{ x: x + dx, y: y + dy }],
+          touchPoints: [{ x: x + xDirection * dx, y: y + yDirection * dy }],
         });
       }
       await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -918,9 +927,11 @@ try {
     await reset.and(page.locator("button:enabled")).waitFor();
     const afterDrag = await mapViewport.boundingBox();
     assert.ok(afterDrag && Math.abs(afterDrag.y - dragBounds.y) <= 1);
-    assert.notEqual(await pinLeft(), centered);
+    const diagonal = await position();
+    assert.notEqual(diagonal.x, centered.x);
+    assert.notEqual(diagonal.y, centered.y);
     await reset.click();
-    assert.equal(await pinLeft(), centered);
+    assert.deepEqual(await position(), centered);
     await get("nearby-filter-electronics").click();
     await get("nearby-street-map-pin-0").waitFor();
     await checkMapNumbers();

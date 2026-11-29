@@ -3,6 +3,7 @@ import type { Coordinates } from "@kierratysappi/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Platform, StyleSheet, View, type ViewProps } from "react-native";
 import {
+  noStreetMapShift,
   panStreetMap,
   type StreetTile,
   streetMapLayout,
@@ -15,8 +16,14 @@ import { NearbyStreetTile } from "./nearby-street-tile";
 import { AppText, Button, InlineLink, Paper, sharedStyles } from "./ui";
 
 const attribution = "https://www.openstreetmap.org/copyright";
-const isHorizontalDrag = (dx: number, dy: number) =>
-  Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.4;
+const isDrag = (dx: number, dy: number) => Math.hypot(dx, dy) > 8;
+const limitDrag = (value: number, width: number) => Math.max(-width, Math.min(width, value));
+const panDirections = {
+  ArrowLeft: { x: 1, y: 0 },
+  ArrowRight: { x: -1, y: 0 },
+  ArrowUp: { x: 0, y: 1 },
+  ArrowDown: { x: 0, y: -1 },
+} as const;
 
 function webPointer(event: object) {
   if (
@@ -76,24 +83,25 @@ export function NearbyStreetMap({
 }) {
   const { t } = useLanguage();
   const [offset, setOffset] = useState(0);
-  const [horizontalShift, setHorizontalShift] = useState(0);
+  const [shift, setShift] = useState<{ x: number; y: number }>(noStreetMapShift);
   const [mapPixels, setMapPixels] = useState(0);
-  const [dragX, setDragX] = useState(0);
+  const [drag, setDrag] = useState<{ x: number; y: number }>(noStreetMapShift);
   const nativePanning = useRef(false);
   const webDrag = useRef<{ x: number; y: number; id: number; active: boolean } | null>(null);
   const [linkError, setLinkError] = useState(false);
   // Fit both the public points and the optional device position. The tile service
   // sees the viewport's integer tile indices; exact coordinates stay in the overlay.
   const coordinates = results.map(({ point }) => point.coordinates);
-  const layout = streetMapLayout(coordinates, offset, origin?.coordinates, horizontalShift);
+  const layout = streetMapLayout(coordinates, offset, origin?.coordinates, shift);
   const zoom = layout?.zoom ?? streetMapZoom.min;
-  const pan = (direction: -1 | 1) =>
-    setHorizontalShift((current) => panStreetMap(current, -direction, 3, zoom));
+  const fitCenterY = layout?.fitCenterY ?? 0.5;
+  const pan = (direction: keyof typeof panDirections) =>
+    setShift((current) => panStreetMap(current, panDirections[direction], 3, zoom, fitCenterY));
   useEffect(() => () => onGestureActive(false), [onGestureActive]);
   const responder = useMemo(() => {
     const endGesture = () => {
       nativePanning.current = false;
-      setDragX(0);
+      setDrag(noStreetMapShift);
       onGestureActive(false);
     };
     return PanResponder.create({
@@ -103,17 +111,20 @@ export function NearbyStreetMap({
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, { dx, dy, numberActiveTouches }) => {
         if (numberActiveTouches !== 1) return;
-        if (isHorizontalDrag(dx, dy)) nativePanning.current = true;
-        if (nativePanning.current) setDragX(Math.max(-mapPixels, Math.min(mapPixels, dx)));
-      },
-      onPanResponderRelease: (_, { dx }) => {
+        if (isDrag(dx, dy)) nativePanning.current = true;
         if (nativePanning.current)
-          setHorizontalShift((current) => panStreetMap(current, dx, mapPixels, zoom));
+          setDrag({ x: limitDrag(dx, mapPixels), y: limitDrag(dy, mapPixels) });
+      },
+      onPanResponderRelease: (_, { dx, dy }) => {
+        if (nativePanning.current)
+          setShift((current) =>
+            panStreetMap(current, { x: dx, y: dy }, mapPixels, zoom, fitCenterY),
+          );
         endGesture();
       },
       onPanResponderTerminate: endGesture,
     });
-  }, [mapPixels, onGestureActive, zoom]);
+  }, [fitCenterY, mapPixels, onGestureActive, zoom]);
   if (!layout) return null;
   const mapWidth = [styles.mapWidth, { maxWidth: sideLimit }];
   const viewportStyle = {
@@ -122,7 +133,7 @@ export function NearbyStreetMap({
   };
   const clearWebDrag = () => {
     webDrag.current = null;
-    setDragX(0);
+    setDrag(noStreetMapShift);
   };
   const webInteraction:
     | Pick<
@@ -140,10 +151,17 @@ export function NearbyStreetMap({
       ? {
           tabIndex: 0 as const,
           onKeyDown: (event) => {
-            if (!("key" in event) || (event.key !== "ArrowLeft" && event.key !== "ArrowRight"))
+            if (!("key" in event)) return;
+            const { key } = event;
+            if (
+              key !== "ArrowLeft" &&
+              key !== "ArrowRight" &&
+              key !== "ArrowUp" &&
+              key !== "ArrowDown"
+            )
               return;
             event.preventDefault();
-            pan(event.key === "ArrowLeft" ? -1 : 1);
+            pan(key);
           },
           onPointerDown: (event) => {
             const pointer = webPointer(event);
@@ -155,20 +173,27 @@ export function NearbyStreetMap({
             const start = webDrag.current;
             if (!start || !pointer || pointer.id !== start.id) return;
             const dx = pointer.x - start.x;
-            if (!start.active && isHorizontalDrag(dx, pointer.y - start.y)) {
+            const dy = pointer.y - start.y;
+            if (!start.active && isDrag(dx, dy)) {
               start.active = true;
               if (event.currentTarget instanceof HTMLElement)
                 event.currentTarget.setPointerCapture(pointer.id);
             }
-            if (start.active) setDragX(Math.max(-mapPixels, Math.min(mapPixels, dx)));
+            if (start.active) setDrag({ x: limitDrag(dx, mapPixels), y: limitDrag(dy, mapPixels) });
           },
           onPointerUp: (event) => {
             const pointer = webPointer(event);
             const start = webDrag.current;
             if (!start || !pointer || pointer.id !== start.id) return;
             if (start.active)
-              setHorizontalShift((current) =>
-                panStreetMap(current, pointer.x - start.x, mapPixels, zoom),
+              setShift((current) =>
+                panStreetMap(
+                  current,
+                  { x: pointer.x - start.x, y: pointer.y - start.y },
+                  mapPixels,
+                  zoom,
+                  fitCenterY,
+                ),
               );
             clearWebDrag();
           },
@@ -192,16 +217,23 @@ export function NearbyStreetMap({
         accessibilityActions={[
           { name: "panLeft", label: t("nearbyStreetMapPanLeft") },
           { name: "panRight", label: t("nearbyStreetMapPanRight") },
+          { name: "panUp", label: t("nearbyStreetMapPanUp") },
+          { name: "panDown", label: t("nearbyStreetMapPanDown") },
         ]}
         onAccessibilityAction={({ nativeEvent }) => {
-          if (nativeEvent.actionName === "panLeft") pan(-1);
-          if (nativeEvent.actionName === "panRight") pan(1);
+          if (nativeEvent.actionName === "panLeft") pan("ArrowLeft");
+          if (nativeEvent.actionName === "panRight") pan("ArrowRight");
+          if (nativeEvent.actionName === "panUp") pan("ArrowUp");
+          if (nativeEvent.actionName === "panDown") pan("ArrowDown");
         }}
         testID="nearby-street-map-viewport"
       >
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { transform: [{ translateX: dragX }] }]}
+          style={[
+            StyleSheet.absoluteFill,
+            { transform: [{ translateX: drag.x }, { translateY: drag.y }] },
+          ]}
         >
           <TileLayer key={layout.tiles.map(({ url }) => url).join("|")} tiles={layout.tiles} />
           <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
@@ -255,10 +287,10 @@ export function NearbyStreetMap({
           accessibilityLabel={t("nearbyStreetMapFit")}
           variant="secondary"
           style={styles.control}
-          disabled={offset === 0 && horizontalShift === 0}
+          disabled={offset === 0 && shift.x === 0 && shift.y === 0}
           onPress={() => {
             setOffset(0);
-            setHorizontalShift(0);
+            setShift(noStreetMapShift);
           }}
           testID="nearby-street-map-reset"
         />

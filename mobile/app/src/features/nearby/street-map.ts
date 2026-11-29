@@ -7,14 +7,37 @@ const mercatorLimit = 85.05112878;
 const tileOrigin = "https://tile.openstreetmap.org";
 const wrap = (value: number, period: number) => ((value % period) + period) % period;
 
-// Horizontal shift is stored as a fraction of the world, so zoom keeps the same center.
-export function panStreetMap(current: number, dx: number, width: number, zoom: number) {
-  if (!Number.isFinite(dx) || !Number.isFinite(width) || width <= 0) return current;
-  const fraction = Math.max(-1, Math.min(1, dx / width));
-  return wrap(current - (fraction * streetMapSize.width) / (tileSize * 2 ** zoom) + 0.5, 1) - 0.5;
+type Position = { x: number; y: number };
+export const noStreetMapShift = { x: 0, y: 0 } as const;
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const worldSize = (zoom: number) => tileSize * 2 ** zoom;
+
+// Store both offsets in world units so zooming keeps the same map center.
+export function panStreetMap(
+  current: Position,
+  delta: Position,
+  width: number,
+  zoom: number,
+  fitCenterY: number,
+): Position {
+  if (![delta.x, delta.y, width].every(Number.isFinite) || width <= 0) return current;
+  const world = worldSize(zoom);
+  const halfHeight = streetMapSize.height / (2 * world);
+  const y = clamp(fitCenterY + current.y, halfHeight, 1 - halfHeight);
+  return {
+    x:
+      wrap(current.x - (clamp(delta.x / width, -1, 1) * streetMapSize.width) / world + 0.5, 1) -
+      0.5,
+    y:
+      clamp(
+        y - (clamp(delta.y / width, -1, 1) * streetMapSize.height) / world,
+        halfHeight,
+        1 - halfHeight,
+      ) - fitCenterY,
+  };
 }
 
-type Position = { x: number; y: number };
 export type StreetTile = {
   url: string;
   left: number;
@@ -35,7 +58,7 @@ export function streetMapLayout(
   coordinates: readonly Coordinates[],
   zoomOffset = 0,
   device?: Coordinates,
-  horizontalShift = 0,
+  shift: Position = noStreetMapShift,
 ) {
   if ((!coordinates.length && !device) || coordinates.length > 11) return null;
   const points = coordinates.map(project);
@@ -56,11 +79,18 @@ export function streetMapLayout(
   const initial = Math.min(16, Math.max(streetMapZoom.min, fit));
   const zoom = Math.min(streetMapZoom.max, Math.max(streetMapZoom.min, initial + zoomOffset));
   const count = 2 ** zoom;
-  const world = count * tileSize;
+  const world = worldSize(zoom);
+  const fitCenterY = (minY + maxY) / 2;
   // Snap the viewport origin to whole pixels so neighboring tiles share exact edges.
-  const centerX = wrap((minX + maxX) / 2 + horizontalShift, 1) * world;
+  const centerX = wrap((minX + maxX) / 2 + shift.x, 1) * world;
   const left = Math.round(centerX - streetMapSize.width / 2);
-  const top = Math.round(((minY + maxY) * world - streetMapSize.height) / 2);
+  const top = Math.round(
+    clamp(
+      (fitCenterY + shift.y) * world - streetMapSize.height / 2,
+      0,
+      world - streetMapSize.height,
+    ),
+  );
   const tiles: StreetTile[] = [];
   for (
     let tx = Math.floor(left / tileSize);
@@ -90,5 +120,12 @@ export function streetMapLayout(
       y: ((y * world - top) * 100) / streetMapSize.height,
     };
   };
-  return { zoom, initial, tiles, points: points.map(toViewport), device: user && toViewport(user) };
+  return {
+    zoom,
+    initial,
+    fitCenterY,
+    tiles,
+    points: points.map(toViewport),
+    device: user && toViewport(user),
+  };
 }
