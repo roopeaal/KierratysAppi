@@ -3,7 +3,7 @@ import { GtinSchema } from "@kierratysappi/domain";
 import data from "../../../../assets/data/off-finland-barcodes.json";
 import { createBarcodeLibraryLookup } from "../barcode-library";
 describe("real offline barcode library", () => {
-  it("contains199valid independent source identities, not just image-model references", () => {
+  it("contains 199 valid independent source identities, not just image-model references", () => {
     const lookup = createBarcodeLibraryLookup(data);
     expect(lookup.count).toBe(199);
     for (const row of data.products) {
