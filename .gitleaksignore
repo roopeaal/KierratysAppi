@@ -1,1 +1,9 @@
 a30c2afac59eb63ee8a77460948eb3a36651b930:docs/security/THREAT_MODEL.md:generic-api-key:28
+aaabcdb00e7d3e0d1484a710bd9a2dd70fe6b97d:scripts/qa/local-vision/embedding-main.swift:generic-api-key:151
+b52568e5747f14b5c32b5f00fdfead607a2b4e3c:scripts/qa/local-vision/linear-data.mjs:generic-api-key:46
+e9d3b58f4d5155c14f7bbc4c0cd0f191c2185593:scripts/qa/local-vision/foreground-main.swift:generic-api-key:137
+e9d3b58f4d5155c14f7bbc4c0cd0f191c2185593:scripts/qa/local-vision/spatial-main.swift:generic-api-key:91
+4495917c67985627e32a2b557b00d32074aa7b15:scripts/qa/local-vision/mobileclip-robustness-main.swift:generic-api-key:83
+0af2f44b07e06ac7b8547de47638d6bdc2229440:scripts/qa/local-vision/mobileclip-main.swift:generic-api-key:129
+0af2f44b07e06ac7b8547de47638d6bdc2229440:scripts/qa/local-vision/mobileclip-main.swift:generic-api-key:171
+0af2f44b07e06ac7b8547de47638d6bdc2229440:mobile/app/modules/local-vision/ios/mobileclip-predictor.swift:generic-api-key:161
