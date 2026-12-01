@@ -12,6 +12,7 @@ minimumReleaseAgeStrict: false
 # Historical CLI-only Zod security guard; CLI58.1.19 no longer declares Zod,
 # so this selector is currently inert and retained with the frozen lock values.
 # Tests exercise actual JSON schemas and explicit injection of declared app Zod4.
+# Cross-spawn and ws overrides for critical/high severity fix
 overrides:
   '@expo/cli>zod': 4.6.7
   'fast-uri@3': 3.1.9
@@ -20,6 +21,9 @@ overrides:
   'node-forge@1': 1.4.3
   'esbuild@0.27': 0.28.1
   '@expo/fingerprint>minimatch': 11.0.9
+  'cross-spawn': 7.1.0
+  'ws@7': 7.5.14
+  'ws@8': 8.23.0
 
 allowBuilds:
   esbuild: true
