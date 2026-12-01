@@ -36,6 +36,13 @@
     "validate:shared": "node scripts/validate-part.mjs shared",
     "validate": "pnpm check:boundaries && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "7.1.0",
+      "ws@7": "7.5.14",
+      "ws@8": "8.23.0"
+    }
+  },
   "devDependencies": {
     "@keepitgreen/build-glob": "workspace:*",
     "@biomejs/biome": "2.5.7",
