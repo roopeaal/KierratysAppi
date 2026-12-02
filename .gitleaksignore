@@ -1,6 +1,15 @@
+# Verified false positives in historical commits. Keep each fingerprint exact.
+
+# Threat-model prose in a Markdown table; no credential value.
 a30c2afac59eb63ee8a77460948eb3a36651b930:docs/security/THREAT_MODEL.md:generic-api-key:28
+
+# Public MobileCLIP tokenizer policy identifier checked in model metadata.
 aaabcdb00e7d3e0d1484a710bd9a2dd70fe6b97d:scripts/qa/local-vision/embedding-main.swift:generic-api-key:151
+
+# SHA-256 integrity pin for the tokenizer implementation used by offline QA.
 b52568e5747f14b5c32b5f00fdfead607a2b4e3c:scripts/qa/local-vision/linear-data.mjs:generic-api-key:46
+
+# The same public tokenizer policy identifier in QA and native model validation.
 e9d3b58f4d5155c14f7bbc4c0cd0f191c2185593:scripts/qa/local-vision/foreground-main.swift:generic-api-key:137
 e9d3b58f4d5155c14f7bbc4c0cd0f191c2185593:scripts/qa/local-vision/spatial-main.swift:generic-api-key:91
 4495917c67985627e32a2b557b00d32074aa7b15:scripts/qa/local-vision/mobileclip-robustness-main.swift:generic-api-key:83
