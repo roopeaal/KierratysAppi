@@ -33,4 +33,13 @@ describe("platform link boundary", () => {
     await openExternalUrl("https://www.hel.fi/fi/tietosuoja");
     expect(openURL).toHaveBeenCalledWith("https://www.hel.fi/fi/tietosuoja");
   });
+  it("allows exact reviewed product references without opening their entire hosts", async () => {
+    const url = "https://meritalo.com/tuote/mustaherukkahillo-410g";
+    await expect(openExternalUrl("https://meritalo.com/unreviewed")).rejects.toThrow(
+      "unsafe_external_link",
+    );
+    await expect(openExternalUrl(`${url}?not-reviewed=1`)).rejects.toThrow("unsafe_external_link");
+    await openExternalUrl(url);
+    expect(openURL).toHaveBeenLastCalledWith(url);
+  });
 });

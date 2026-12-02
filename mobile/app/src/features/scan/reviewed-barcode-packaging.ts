@@ -8,6 +8,7 @@ import {
   type PackagingShape,
 } from "@kierratysappi/domain";
 import { barcodeProductResult } from "./barcode-product-result";
+import { getReviewedProducerPack, reviewedProducerPacks } from "./producer-packaging";
 
 type ReviewedPart = {
   id: string;
@@ -146,7 +147,7 @@ const reviewedPacks: readonly ReviewedPack[] = [
 const records = new Map(reviewedPacks.map((row) => [row.gtin.padStart(14, "0"), row]));
 
 export function reviewedPackSearchRows(language: Language) {
-  return reviewedPacks.map((row) => ({
+  return [...reviewedPacks, ...reviewedProducerPacks()].map((row) => ({
     gtin: GtinSchema.parse(row.gtin),
     name: row.name[language],
   }));
@@ -157,6 +158,58 @@ export function reviewedBarcodeLookup(
   language: Language,
   evaluatedAt = new Date().toISOString(),
 ) {
+  const producer = getReviewedProducerPack(gtin, evaluatedAt);
+  if (producer) {
+    const provenance: FieldProvenance = {
+      sourceId: "reviewed-producer-fi-packaging",
+      sourceName: producer.sourceName,
+      sourceRecordId: producer.gtin,
+      sourceUrl: producer.sourceUrl,
+      retrievedAt: producer.checkedAt,
+      lastConfirmedAt: producer.checkedAt,
+      confidence: 0.88,
+      verificationStatus: "verified",
+      license: {
+        id: "manual-factual-observation",
+        name: "Original observations from public packaging guidance",
+        attributionText: producer.additionalSource
+          ? `${producer.sourceName}; ${producer.additionalSource.name}`
+          : producer.sourceName,
+        shareAlike: false,
+      },
+    };
+    const observed = <T>(value: T): ObservedField<T> => ({ value, provenance });
+    const result = barcodeProductResult(
+      {
+        gtin,
+        name: observed(producer.name[language]),
+        packagingCompleteness: observed("partial"),
+        packagingComponents: producer.parts.map((part) => ({
+          id: part.id,
+          packagingStatus: observed("packaging"),
+          shape: observed(part.shape),
+          materialFamily: observed(part.material),
+          displayName: observed(part.label[language]),
+          conditions: { hazardousResidue: "unknown", pressurized: "unknown", emptied: "unknown" },
+        })),
+      },
+      { id: provenance.sourceId, name: provenance.sourceName },
+      { hit: true, storedAt: producer.checkedAt, expiresAt: producer.checkedAt },
+      language,
+      evaluatedAt,
+    );
+    if (result.status !== "resolved") return result;
+    return {
+      ...result,
+      components: result.components.map((component) => {
+        const note = producer.parts.find(
+          (part) => part.id === component.observation.id,
+        )?.preparationNote;
+        if (!note || component.sorting.status !== "resolved") return component;
+        return { ...component, sorting: { ...component.sorting, preparation: note } };
+      }),
+    };
+  }
   const row = records.get(gtin.padStart(14, "0"));
   if (!row || evaluatedAt < row.checkedAt) return null;
   const off = row.source === "off-corroborated";

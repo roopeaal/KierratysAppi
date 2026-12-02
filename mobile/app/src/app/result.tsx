@@ -23,6 +23,7 @@ import {
 import { announceAccessibility } from "@/features/accessibility/announcements";
 import { lookupAnnouncement } from "@/features/accessibility/result-announcement";
 import { recyclingIntent } from "@/features/overview/recording";
+import { getReviewedProducerPack } from "@/features/scan/producer-packaging";
 import { useScanSession } from "@/features/scan/session-context";
 import { openExternalUrl } from "@/features/security/external-links";
 import { useLanguage } from "@/i18n/language-context";
@@ -141,6 +142,11 @@ function ProductResult({
   const name = result.product.name?.value ?? result.gtin;
   const brand = result.product.brands?.value.join(", ");
   const provenance = result.product.packagingCompleteness.provenance;
+  const producer =
+    provenance.sourceId === "reviewed-producer-fi-packaging"
+      ? getReviewedProducerPack(result.gtin, provenance.retrievedAt)
+      : undefined;
+  const additionalSource = producer?.additionalSource;
   const differentBins =
     result.status === "resolved" &&
     new Set(
@@ -203,6 +209,13 @@ function ProductResult({
           {differentBins && (
             <View style={sharedStyles.tightStack} testID="different-part-routes">
               <AppText variant="label">{t("separatePartRoutes")}</AppText>
+              {producer?.parts.map(({ id, preparationNote }) =>
+                preparationNote ? (
+                  <AppText key={id} variant="small">
+                    {localizedText(language, preparationNote)}
+                  </AppText>
+                ) : null,
+              )}
               {result.components.map(({ observation, sorting }) => (
                 <AppText key={observation.id} variant="small">
                   {componentLabel(observation, t)}:{" "}
@@ -297,6 +310,17 @@ function ProductResult({
               onPress={() => void openExternalUrl(provenance.sourceUrl).catch(() => undefined)}
             />
           </View>
+          {additionalSource && (
+            <View style={styles.disclosureRow}>
+              <AppText variant="small" muted>
+                {t("dataSourceLabel")}:
+              </AppText>
+              <InlineLink
+                label={additionalSource.name}
+                onPress={() => void openExternalUrl(additionalSource.url).catch(() => undefined)}
+              />
+            </View>
+          )}
           {provenance.license.url && (
             <View style={styles.disclosureRow}>
               <AppText variant="small" muted>

@@ -1,7 +1,8 @@
 import { safeWebUrl } from "@kierratysappi/domain";
 import { Linking } from "react-native";
-import pages from "./publisher-pages.json";
+import { isReviewedProducerPackagingUrl } from "../scan/producer-packaging";
 import { publisherPage } from "./publisher-page";
+import pages from "./publisher-pages.json";
 
 export const publisherLinks = {
   privacy: publisherPage(pages.privacy),
@@ -41,7 +42,8 @@ export async function openExternalUrl(value: unknown): Promise<void> {
   if (
     !url ||
     (!Object.values(publisherLinks).includes(url) &&
-      !reviewedHosts.has(new URL(url).hostname.replace(/\.$/u, "").replace(/^www\./u, "")))
+      !reviewedHosts.has(new URL(url).hostname.replace(/\.$/u, "").replace(/^www\./u, "")) &&
+      !isReviewedProducerPackagingUrl(url))
   )
     throw new Error("unsafe_external_link");
   await Linking.openURL(url);
