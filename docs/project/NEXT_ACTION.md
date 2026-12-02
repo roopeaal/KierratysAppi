@@ -1,3 +1,3 @@
 # Next action
 
-Run the current iOS and Android Release acceptance checklist on real devices and record the tested build, device, and results without storing personal photos or coordinates.
+Run the Release barcode acceptance flow on physical iOS and Android, including the corrected multi-part packaging results, and record build, device and outcome without storing photos or coordinates.

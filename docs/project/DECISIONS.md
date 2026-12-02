@@ -1,5 +1,13 @@
 # Decisions
 
+- 2026-12-02: Prefer 15 individually checked exact-GTIN packaging records to
+  the old partial community observations. Record only documented parts, keep
+  the bundled community data and its licences unchanged, and do not merge
+  unconfirmed community parts into checked results. Recheck the new records
+  after 365 days. Links use reviewed exact URLs; Finland's sorting rules and
+  the partial-coverage notice remain in effect. An attached drink-carton cap
+  stays with the carton; the plastic route applies only to a detached cap.
+
 - Admit the licensed 93-code OFF part catalogue to assessment as partial, unverified community observations after reviewed data and previously resolved cache entries. Preserve exact GTIN, source revision, part-level attribution and Finnish policy; unknown parts never get an invented destination.
 
 - On 2026-11-21 the owner authorized a single reviewed snapshot of the tested

@@ -39,6 +39,16 @@
   (`6408430310708`) muovirasian, muovikannen ja alumiinifolion. Kolme
   lisensoitua OFF-havaintoa säilytetään tälle koodille; ohje käyttää Ringin sääntöjä.
   Mansikkajogurtin `6408430002016` pikarin merkintä luettiin [OFF-pakkauskuvasta](https://images.openfoodfacts.org/images/products/640/843/000/2016/packaging_sv.16.400.jpg) ja tarkistettiin [valmistajalta](https://www.valio.fi/tuotteet/valiojogurtti-mansikka-laktoositon/200-g-pikari/) 26.11.2026. Kansi vaihtelee, eikä kuvatiedostoa jaeta. Erillinen [nimilisäys](../mobile/app/assets/data/off-finland-identity-supplement.json) perustuu OFF-tietueisiin [maksalaatikko, rev. 23](https://world.openfoodfacts.org/product/6412000030026) ja [lasagne, rev. 15](https://world.openfoodfacts.org/product/6412000030576) ja niiden pakkauksiin; ODbL/DbCL, ei pakkausmateriaaliväitettä.
+- **15 GTIN-kohtaista pakkauskorjausta, 2.12.2026:** [Saarioisten ja Valion](../mobile/app/src/features/scan/producer-packaging-saarioinen-valio.ts)
+  sekä [Fazerin, Elovenan ja Meritalon](../mobile/app/src/features/scan/producer-packaging-fazer-elovena-meritalo.ts)
+  julkisista lähteistä yksittäin tarkistetut osat ja materiaalit on kirjattu
+  omin sanoin. Linkit osoittavat pakkauksen tai materiaalin lähteeseen ja
+  tarvittaessa erilliseen GTIN- tai lajittelulähteeseen. Valion Play-tölkille
+  [Ringin kiinteän korkin ohje](https://rinkiin.fi/2024/02/22/miten-lajitellaan-juomapakkaukset-joissa-on-kiintea-korkki/)
+  tarkentaa, että korkkia ei tarvitse irrottaa. Osaluettelo on edelleen
+  osittainen: varmistamatonta kalvoa, korkkia tai muuta osaa ei päätellä.
+  Ei valmistajan tuotekuvia, kuvaustekstejä tai tietokantatuontia. OFF-aineisto
+  säilyy erillään ja attribuoituna.
 - **OpenStreetMap:** erillinen Suomen kierrätyspisteaineisto, ODbL 1.0,
   © OpenStreetMap contributors. Täysi aineisto, muunnin ja
   [tarkat oikeus-/päivitystiedot](../mobile/app/assets/data/README.md) ovat mukana.

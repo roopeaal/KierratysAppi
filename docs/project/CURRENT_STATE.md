@@ -1,5 +1,13 @@
 # Current state
 
+- **2 Dec barcode corrections (local `dff0bb8`):** 15 exact Finnish packaging
+  variants now use linked, producer-backed part observations ahead of older
+  community data. On the fixed 52-product offline Chrome panel, all reference
+  checks matched for 52/52 products (before 37/52) and 78/78 checks (before 55/78)
+  in each language. The 37 previous full matches were unchanged. No external
+  requests or page errors; both validation commands passed. Not an independent
+  coverage estimate, physical-camera test or release. See [testing](../testing.md).
+
 - **29 Nov source update:** Location supports horizontal map drag without scrolling the page, with OpenStreetMap credit above the map. The guide adds offline HSY category browsing for matching municipalities, and Identify adds a material-code shortcut. Secondary screens use tighter spacing. Tile viewport and IP go to OpenStreetMap; exact markers stay on device. See [testing](../testing.md) and [store handoff](../../mobile/store/submission.md).
 
 - Offline barcode lookup bundles 93 primary Open Food Facts observations (223 parts) and 818 supplemental observations (976 parts): 911 distinct GTINs, all partial community data under ODbL 1.0 / DbCL 1.0. In the 93-code primary set, 92 codes have at least one destination (215/223 parts); individually reviewed exact-GTIN records take priority. Licensing does not verify a variant or establish completeness; the independent benchmark was not imported.

@@ -1,5 +1,18 @@
 # Testaus
 
+**2.12.2026 · offline-viivakoodien uusintakoe:** Tuore Expo-webvienti
+(`dff0bb8`) verrattiin lähtöversioon `fa92cac` samalla ennalta lukitulla
+52 kuluttajaviivakoodin otoksella. Chrome 158, 390 px, tuore FI- ja EN-istunto,
+koodit syötettiin käsin ja kaikki ulkoiset pyynnöt estettiin. Täydet osumat
+37/52 → 52/52; osatason lähdetarkistukset 55/78 → 78/78 kummassakin kielessä.
+Kaikkien 37 aiemman täyden osuman havaittu tulos pysyi ennallaan. 104 hakua,
+ei ulkoisia pyyntöjä eikä sivuvirheitä. Samalla tarkistettiin kiinteän korkin
+ehdollinen ohje sekä Valion ja Ringin lähdelinkkien näkyminen FI/EN.
+Lähtötilan 15 poikkeamasta kymmenessä oli liian vähän ohjerivejä ja viidessä
+osan nimike oli liian yleinen. `pnpm validate:mobile` ja `pnpm validate`
+läpäisivät. Kokeen korjattuja tapauksia ei pidetä riippumattomana
+kattavuusotoksena eikä kameraa tai fyysistä laitetta testattu.
+
 **29.11.2026 · opas, tunnistus ja kartta:** FI/EN-selainkoe kattoi HSY:n offline-jätelajiselauksen, materiaalikoodin pikavalinnan, tiiviit otsikot, kartan vinon vedon ilman sivun vieritystä sekä lähdelinkin kartan yläpuolella. Paikallinen `pnpm validate` läpäisi 2 316 testiä. Kehitysallekirjoitettu iOS 0.1.0 (39) asennettiin ja käynnistettiin ilman Metroa; se ei sisällä uusinta vierityksen lukitusta tai lähdelinkin sijoittelua. Natiivi käyttökokeilu, fyysinen Samsung ja Expo Go ovat avoimia. Ei kauppajulkaisua. [Kauppaportit](../mobile/store/submission.md).
 
 ```sh
