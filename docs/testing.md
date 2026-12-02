@@ -1,17 +1,10 @@
 # Testaus
 
-**2.12.2026 · offline-viivakoodien uusintakoe:** Tuore Expo-webvienti
-(`dff0bb8`) verrattiin lähtöversioon `fa92cac` samalla ennalta lukitulla
-52 kuluttajaviivakoodin otoksella. Chrome 158, 390 px, tuore FI- ja EN-istunto,
-koodit syötettiin käsin ja kaikki ulkoiset pyynnöt estettiin. Täydet osumat
-37/52 → 52/52; osatason lähdetarkistukset 55/78 → 78/78 kummassakin kielessä.
-Kaikkien 37 aiemman täyden osuman havaittu tulos pysyi ennallaan. 104 hakua,
-ei ulkoisia pyyntöjä eikä sivuvirheitä. Samalla tarkistettiin kiinteän korkin
-ehdollinen ohje sekä Valion ja Ringin lähdelinkkien näkyminen FI/EN.
-Lähtötilan 15 poikkeamasta kymmenessä oli liian vähän ohjerivejä ja viidessä
-osan nimike oli liian yleinen. `pnpm validate:mobile` ja `pnpm validate`
-läpäisivät. Kokeen korjattuja tapauksia ei pidetä riippumattomana
-kattavuusotoksena eikä kameraa tai fyysistä laitetta testattu.
+**2.12.2026 · offline-viivakoodien uusintakoe:** Expo-webviennit `fa92cac` ja `dff0bb8`, samat 52 ennalta valittua koodia.
+Chrome 158, 390 px, tuoreet FI/EN-istunnot, käsinsyöttö ja ulkoiset pyynnöt estetty. 104 hakua, ei ulkoisia pyyntöjä tai sivuvirheitä.
+Kummassakin kielessä täydet osumat 37/52 → 52/52, osatarkistukset 55/78 → 78/78. Kaikki 37 aiempaa täyttä osumaa säilyivät.
+Kymmenestä tuotteesta puuttui osia, viidessä nimike oli liian yleinen. Korkin ehdollinen ohje ja Valion sekä Ringin lähdelinkit tarkistettiin FI/EN.
+`pnpm validate:mobile` ja `pnpm validate` läpäisivät. Ei riippumatonta kattavuusarviota, kameralukua tai fyysistä laitekoetta.
 
 **29.11.2026 · opas, tunnistus ja kartta:** FI/EN-selainkoe kattoi HSY:n offline-jätelajiselauksen, materiaalikoodin pikavalinnan, tiiviit otsikot, kartan vinon vedon ilman sivun vieritystä sekä lähdelinkin kartan yläpuolella. Paikallinen `pnpm validate` läpäisi 2 316 testiä. Kehitysallekirjoitettu iOS 0.1.0 (39) asennettiin ja käynnistettiin ilman Metroa; se ei sisällä uusinta vierityksen lukitusta tai lähdelinkin sijoittelua. Natiivi käyttökokeilu, fyysinen Samsung ja Expo Go ovat avoimia. Ei kauppajulkaisua. [Kauppaportit](../mobile/store/submission.md).
 
@@ -27,26 +20,19 @@ Arviointiversio 25.11.2026 (Mac, Chrome 158): puhdas frozen-asennus, `pressed`-t
 
 ## Tietoturvakovennus 18.11.2026 — julkaisupohja
 
-- `pnpm validate`: 2 165 testiä (957 Node + 1 208 workspace), tyypit, lint,
-  rajat ja koonnit läpäisty. Mobile/backend/shared-osakohtaiset portit läpäisty.
-- Frozen install, Expo Doctor 20/20 ja iOS/Android/web-JS-export läpäisty.
-  Sama audit-policy: 22 aiempaa low/moderate-löydöstä → 0, ei ohituksia.
-- URL-/alkuperä-/Host-/proto-/IP-väärennökset, datarajat, peruutus, lokien
-  yksityisyys, paikallistiedon validointi ja poiston jälkeinen kirjoitus testattu.
-  HSY:n aidon lähdelinkin regressio korjattu; hyökkääjän samanniminen host estyy.
-- Oikea tuotanto-webexport / Chrome / pakotettu CSP: 4 tapausta läpäisty;
-  sovellus ja lähteistetty haku toimivat, injektoitu skripti/seurantakuva estyvät,
-  piilotiedostot/polkupako estyvät eikä suora reitti avaa kameraa/sijaintia.
-  Ei sivuvirheitä tai tavallisen käytön CSP-rikkomuksia; näyttökuva tarkastettu.
+- `pnpm validate`: 2 165 testiä (957 Node + 1 208 workspace), tyypit, lint, rajat ja koonnit läpi. Kaikki kolme osaporttia läpi.
+- Frozen install, Expo Doctor 20/20 ja iOS/Android/web-JS-viennit läpi. Muuttamaton auditointi: 22 low/moderate-löydöstä → 0.
+- Väärennetyt URL-, Origin-, Host-, proto- ja IP-arvot, datarajat, peruutus, lokit ja paikallistieto testattu, myös kirjoitus poiston jälkeen.
+  HSY:n aito lähdelinkki toimii ja samanniminen väärä palvelin estetään.
+- Tuotanto-webvienti, Chrome ja pakotettu CSP: 4 tapausta läpi. Lähteistetty haku toimii, injektiot, seuranta ja tiedostopako estyvät.
+  Suora reitti ei avaa kameraa tai sijaintia. Ei sivuvirheitä tai tavallisen käytön CSP-rikkomuksia. Näyttökuva tarkistettu.
 - Oikea SigLIP2 / Chrome: 8 tapausta läpäisty. Erillinen FI/EN-vahvistuskoe:
   8 UI-fixturetapausta läpäisty. Overview FI/EN-kirjaukset, korjaukset, poisto,
   pysyvyys ja virhepalautuminen läpäisty. Rinnakkainen Metro-koonti aiheutti
   yhden moduulivälimuistivirheen; puhdas palvelimen uusintakäynnistys ja
   peräkkäinen koe läpäisivät muuttamattomin tarkistuksin.
-- Oikea Expon introspection: tuotannon ATS/cleartext estetty, backup=false ja
-  OTA pois päältä. Tämä ei ole uusi allekirjoitettu IPA/APK tai fyysinen laitekoe.
-- Kolmen ilmoitetun Python-version OSV-kysely: ei osumia; ei koko ketjun auditointi.
-  Uutta Windows/GitHub-ajoa, asennusta tai pushia ei tehty. Uhkamalli: security.md.
+- Expo-introspektio: tuotannon ATS/cleartext-rajat, backup=false ja OTA pois. Ei allekirjoitettua IPA/APK:ta tai fyysistä laitekoetta.
+- OSV: ei osumia kolmelle Python-versiolle; ei koko ketjun auditointia. Ei uutta Windows/GitHub-ajoa, asennusta tai pushia. Uhkamalli: security.md.
 
 ## Olemassa oleva näyttö
 
